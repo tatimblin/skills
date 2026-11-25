@@ -120,6 +120,18 @@
         "keyboard",
         "typing"
       ]
+    },
+    {
+      "name": "remotion-terminal-replay",
+      "source": "./skills/remotion-terminal-replay",
+      "category": "video",
+      "tags": [
+        "remotion",
+        "video",
+        "terminal",
+        "tmux",
+        "claude-code"
+      ]
     }
   ]
 }
