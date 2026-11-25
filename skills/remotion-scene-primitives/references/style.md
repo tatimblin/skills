@@ -80,8 +80,8 @@ status icons).
 document): rotateX 50-58°, rotateZ about -30°. Floor or dial: rotateX 60-70°. Perspective 900-2200 px. Mirror the
 signs from one shot to the next so cuts read as a second camera.
 
-**Panels are slabs, not paper.** A window, card or phone in 3D has a visible edge about 3% of its width deep: a
-bright rim right behind the face (`#8a8a92`), then a body darkening from about 34% to 8% grey toward the back.
+**Panels are slabs, not paper.** A window, card or phone in 3D has a visible edge, 8 px whatever its size (`'md'`): a
+bright bevel line right behind the face, then a muted body darkening from about 20% to 8% grey toward the back.
 When a card turns toward the camera, that lit rim is what makes it an object. Built as 1 px slices in
 `assets/Slab.tsx`; it needs `preserve-3d` all the way up to the rotated plane (details in
 [tilted-plane](primitives/tilted-plane.md)).

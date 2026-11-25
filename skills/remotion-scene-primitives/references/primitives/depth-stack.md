@@ -68,7 +68,7 @@ export const DepthStack: React.FC<{ panels: React.ReactNode[]; stagger?: number 
 one plane. Put them on the children.
 
 **Thick panels.** When the stack turns far enough to show edges, give each panel a slab (`assets/Slab.tsx`: 1 px
-slices behind the face, about 3% of its width). A slab needs `preserve-3d` from the panel up to the rig, which
+slices behind the face, 8 px by default). A slab needs `preserve-3d` from the panel up to the rig, which
 the per-panel `filter` and `opacity` above break: drop them for those panels and darken the farther faces in
 their own colours instead.
 

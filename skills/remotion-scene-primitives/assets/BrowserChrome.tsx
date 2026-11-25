@@ -1,5 +1,5 @@
 import React from 'react';
-import { Thick, slabDepth } from './Slab';
+import { Thick, type Depth } from './Slab';
 import { FONT } from './tokens';
 import { GRAPHITE, LIGHTS } from './WindowChrome';
 
@@ -14,8 +14,8 @@ type Props = {
   graphite?: boolean;
   /** 0 -> 1 sweeps a glass highlight across the window once. */
   shine?: number;
-  /** Thickness in px behind the window (see Slab.tsx). Default 3% of width; 0 = flat. */
-  depth?: number;
+  /** Thickness behind the window (see Slab.tsx): 'sm' | 'md' (default, 8 px) | 'lg', or px; 0 = flat. */
+  depth?: Depth;
   children?: React.ReactNode;
 };
 
@@ -36,7 +36,7 @@ const Chevron: React.FC<{ size: number; color: string; flip?: boolean }> = ({ si
  * address field, over the page. Use it when the product is a website or web app and the viewer should see that.
  * Like WindowChrome, every part is a real point size times `pt`, so it survives a macro close-up.
  */
-export const BrowserChrome: React.FC<Props> = ({ width, height, url, pt = 1.8, theme = 'dark', graphite = false, shine = 0, depth = slabDepth(width), children }) => {
+export const BrowserChrome: React.FC<Props> = ({ width, height, url, pt = 1.8, theme = 'dark', graphite = false, shine = 0, depth = 'md', children }) => {
   const c = THEMES[theme];
   const bar = 38 * pt;
   const light = 12 * pt;

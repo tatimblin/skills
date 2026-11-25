@@ -71,8 +71,8 @@ has the steps. Add a guide with every new primitive.
   wide tracking for system and agent voices. Never bold display type except one kinetic moment per film.
 - **One idea per beat.** 2-4 s a beat, up to 7 s for the typed prompt. Hard cuts on action, each cut changing
   crop **and** angle; slow continuous drift inside every shot (the camera never parks).
-- **Panels are slabs, not paper.** A window, card or phone in 3D shows an edge about 3% of its width deep, a lit
-  rim and a dark body (`depth` on the kit's frames, `assets/Slab.tsx` for any card).
+- **Panels are slabs, not paper.** A window, card or phone in 3D shows a thin edge, a bright bevel line and a muted
+  body (`depth: 'sm' | 'md' | 'lg'` on the kit's frames, 8 px by default; `assets/Slab.tsx` for any card).
 - **Rhythm.** Wide → close → macro, then a pull-back that works as a reveal. Repetition proves things (three
   near-identical replies say "it keeps working").
 - **No captions, no voice-over.** All copy is on screen and short. Music-led or near silent.

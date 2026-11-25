@@ -1,7 +1,7 @@
 {
   "name": "remotion-scene-primitives",
   "description": "Scene primitives for launch and demo videos of any app, website or UI in Remotion: tilted UI planes with depth of field and slab edges, browser, desktop and phone frames, streamed results, typed inputs, self-drawing diagrams, title and end cards, each with parameters, a working frame-driven component and a primary-colour visual guide, plus a house style, beat sheets for 15-45 s films in 16:9 and 9:16, and a storyboard script for studying reference films.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": {
     "name": "Tristan Timblin",
     "url": "https://github.com/tatimblin"

@@ -1,6 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Slab } from './Slab';
+import { Slab, depthPx, type Depth } from './Slab';
 import { EASE, clamp } from './tokens';
 
 /** Where the camera looks: a point on the plane (px from its top-left), how close, and the plane's angles. */
@@ -29,9 +29,9 @@ type Props = {
   perspective?: number;
   /**
    * Thickness of the sheet itself in px, for content with no slab of its own (cards, a diagram panel). 0 by
-   * default: WindowChrome, BrowserChrome and PhoneFrame bring their own. Around 3% of `width` reads as a card.
+   * default: WindowChrome, BrowserChrome and PhoneFrame bring their own. 'md' (8 px) reads as a card.
    */
-  depth?: number;
+  depth?: Depth;
   /** The sheet's corner radius, for its slab. */
   radius?: number;
   children: React.ReactNode;
@@ -70,7 +70,7 @@ export const TiltedPlane: React.FC<Props> = ({ width, height, from, to = from, d
           ].join(' '),
         }}
       >
-        {depth > 0 ? <Slab depth={depth} radius={radius} /> : null}
+        {depthPx(depth) > 0 ? <Slab depth={depth} radius={radius} /> : null}
         {children}
       </div>
     </AbsoluteFill>

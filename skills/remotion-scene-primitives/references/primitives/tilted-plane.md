@@ -23,7 +23,7 @@ default container for every UI beat in the 2026 films.
 | shot length | 3 s | 2-6 s, hard cut to a new crop **and** a new angle |
 | easing | `bezier(0.45, 0, 0.2, 1)` | or linear; the drift must not settle and stop |
 | perspective | 1600 px | 1200-2200; lower is more dramatic |
-| thickness | 3% of the panel's width | 2.5-3%; 26 px on an 870 px window |
+| thickness | `'md'`, 8 px | `'sm'` 5 px, `'lg'` 14 px; fixed, not scaled by width |
 
 ```tsx
 import React from 'react';
@@ -64,9 +64,12 @@ over 5.2 s, target drifting from the top-left corner (70, 130) to the input line
 
 **Thickness: panels are slabs, not paper.** A window, card or phone on a tilted plane needs a visible edge, as when
 a card turns toward the camera in the films: a lit rim along the edge and a dark body behind it. Stack 1 px rounded
-slices behind the face, same size and radius, each `translateZ(-(i + 1)px)`: the first two a bright rim
-(`#8a8a92`), the rest `hsl(240 4% L%)` falling from about 34% to 8% toward the back, about 3% of the panel's width
-in all. The kit does it: `WindowChrome`, `BrowserChrome` and `PhoneFrame` take `depth` (default 3% of their width;
+slices behind the face, same size and radius, each `translateZ(-(i + 1)px)`: the first eighth (at least two slices) a bright bevel (a
+160° gradient, light grey `#b4b6be` at the corners facing the light): the crisp light line ringing the face.
+Keep the side behind it muted, or the edge reads as a chunky block, the rest `hsl(235 5% L%)` falling from about 20% to 8%,
+and the last slice lit (`#2a2c30`) so the silhouette ends on a hard contour; 8 px in all by default.
+Thinner reads sharper: a thick slab looks like a block, not a pane of glass. The kit does it: `WindowChrome`, `BrowserChrome` and `PhoneFrame` take `depth` (`'sm'` 5, `'md'` 8, `'lg'` 14 px, or px;
+windows default to `'md'`, the phone to `'lg'`;
 0 for flat), `assets/Slab.tsx` gives any card the same, and `TiltedPlane` takes `depth` for a bare sheet. It renders
 only when every element from the panel up to the rotated plane has `transform-style: preserve-3d` (the plane's
 transformed div, any flex wrapper holding several panels); a `filter`, `mask`, `opacity < 1` or `overflow: hidden`

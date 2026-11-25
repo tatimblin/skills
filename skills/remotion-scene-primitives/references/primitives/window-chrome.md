@@ -27,8 +27,8 @@ push-in / pull-out bookends.
 
 **macOS 26+ (Liquid Glass) is the default look** (`look: 'tahoe'`), measured from a live Terminal window: the title
 bar is part of the window, one surface with the content and no divider line; the title sits on the left, about 19 pt
-after the last light, not centred; the bar is 32 pt; the lights are 13 pt, 21 pt apart centre to centre, with a soft
-highlight near their top and a darker rim; title-bar-only windows have 14 pt corners (windows with a toolbar are
+after the last light, not centred; the bar is 32 pt; the lights are 12 pt, 8 pt apart, flat colour with only a faint
+darker rim (no gloss); title-bar-only windows have 14 pt corners (windows with a toolbar are
 rounder still). Show a program's own title where it sets one (Claude Code's is "✳ Claude Code"). `look: 'sequoia'`
 draws macOS 14-15: a separate grey 28 pt bar with a hairline, a centred title, 12 pt flat lights, 10 pt corners. Match
 the macOS your audience runs; a Sequoia window in a 2026 film reads as old.
@@ -40,7 +40,7 @@ the macOS your audience runs; a Sequoia window in a 2026 film reads as old.
 | browser toolbar / address field | 38 / 24 pt | field ≤ 50% of the width, centred, 7 pt radius |
 | phone screen / radius / bezel | 390 × 844 / 55 / 10 pt | a current 6.1-inch phone |
 | dark bar / content | `#2d2d2f` / `#1c1c1e` | neutral greys, not the app's own palette |
-| thickness | 3% of the width (`depth`) | 0 for flat; shows only when tilted |
+| thickness | `'md'`, 8 px (`depth`: `'sm'` 5, `'lg'` 14, or px) | 0 for flat; shows only when tilted |
 | graphite | off | all-grey lights, for a frame that should carry no hue |
 | shine | one 115° sweep at 13% white | 0.8 s, as the window lands |
 
@@ -115,3 +115,15 @@ sweep and the slab; `BrowserChrome` has the same options. Size a terminal window
 [Linear MCP for product management @ 0:00](https://www.youtube.com/watch?v=4E3vqKK4nm0&t=0s), [0:34-0:41](https://www.youtube.com/watch?v=4E3vqKK4nm0&t=34s) ·
 [Deeplink to AI coding tools @ 0:03-0:08](https://www.youtube.com/watch?v=Cz52m0vRggk&t=3s) (a terminal window pops over) ·
 [Introducing Linear Agent @ 0:00-0:03](https://www.youtube.com/watch?v=mRql2VJ99gM&t=0s) (window corner).
+
+**The edge.** A dark window's edge is a faint light line along the top only, plus a dark hairline outside. Don't
+draw a light ring all the way round: under a close camera it reads as a grey frame.
+
+**Content to the edge.** A terminal (or any app with its own background) fills the whole window, title bar included.
+Pass its background as `surface`; otherwise its fill sits as a darker panel inside a lighter frame. Keep the slab's
+lit rim bright: it is what makes the edge read as sharp when the window is tilted.
+
+**Sharp glass edges.** Three things make a tilted edge read as crisp glass rather than a soft blur: a hairline
+ring on the face that catches the light at one corner and fades along both edges away from it (never even all
+round), a bright rim on the slab's first slices, and a lit last slice so the silhouette ends on a contour. Keep
+depth-of-field blur light (about 5 px) so the near edge isn't lost.

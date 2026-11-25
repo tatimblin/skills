@@ -1,5 +1,5 @@
 import React from 'react';
-import { Thick, slabDepth } from './Slab';
+import { Thick, type Depth } from './Slab';
 
 type Props = {
   /** The screen in points; 390 x 844 is a current 6.1-inch phone. */
@@ -9,8 +9,8 @@ type Props = {
   pt?: number;
   /** Draw the camera island at the top of the screen. */
   island?: boolean;
-  /** Thickness in px behind the device (see Slab.tsx). Default 3% of its width; 0 = flat. */
-  depth?: number;
+  /** Thickness behind the device (see Slab.tsx): 'sm' | 'md' | 'lg' (default, 14 px), or px; 0 = flat. */
+  depth?: Depth;
   children?: React.ReactNode;
 };
 
@@ -25,7 +25,7 @@ export const PhoneFrame: React.FC<Props> = ({ width = 390, height = 844, pt = 1,
   const w = width * pt + 2 * bezel;
   const h = height * pt + 2 * bezel;
   return (
-    <Thick width={w} height={h} radius={radius + bezel} depth={depth ?? slabDepth(w)}>
+    <Thick width={w} height={h} radius={radius + bezel} depth={depth ?? 'lg'}>
       <div
         style={{
           width: w,

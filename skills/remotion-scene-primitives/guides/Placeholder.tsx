@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserChrome } from '../assets/BrowserChrome';
+import type { Depth } from '../assets/Slab';
 import { WindowChrome } from '../assets/WindowChrome';
 import { G } from './tokens';
 
@@ -99,8 +100,8 @@ export const AppWindow: React.FC<{
   kind?: 'mac' | 'browser';
   sidebar?: boolean;
   shine?: number;
-  /** The window's thickness; the kit's default (3% of width) when omitted. */
-  depth?: number;
+  /** The window's thickness; the kit's default ('md', 8 px) when omitted. */
+  depth?: Depth;
   children?: React.ReactNode;
 }> = ({
   width,
