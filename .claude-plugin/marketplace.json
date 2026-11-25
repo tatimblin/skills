@@ -108,6 +108,18 @@
         "motion-design",
         "launch-video"
       ]
+    },
+    {
+      "name": "remotion-keyboard-sounds",
+      "source": "./skills/remotion-keyboard-sounds",
+      "category": "video",
+      "tags": [
+        "remotion",
+        "video",
+        "audio",
+        "keyboard",
+        "typing"
+      ]
     }
   ]
 }
