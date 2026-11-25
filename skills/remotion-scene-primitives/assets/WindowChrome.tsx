@@ -37,9 +37,9 @@ const THEMES = {
     bar: '#2d2d2f',
     content: '#1c1c1e',
     separator: 'rgba(0, 0, 0, 0.55)',
-    title: 'rgba(255, 255, 255, 0.78)',
-    edgeInner: 'rgba(255, 255, 255, 0.16)',
-    edgeOuter: 'rgba(0, 0, 0, 0.7)',
+    title: 'rgba(235, 236, 240, 0.72)',
+    edgeInner: 'rgba(255, 255, 255, 0.09)',
+    edgeOuter: 'rgba(0, 0, 0, 0.85)',
     catch: '255, 255, 255',
   },
   light: {
