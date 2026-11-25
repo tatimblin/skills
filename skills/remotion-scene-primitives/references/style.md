@@ -94,10 +94,10 @@ When a card turns toward the camera, that lit rim is what makes it an object. Bu
 - **Cuts.** Hard, on action, every 2-4 s inside a demo, each changing crop and angle. Blur or fade only into and
   out of black. A cut-free film (one take with a focus band, or a card cascade) is equally current.
 - **Proportions.** About two thirds product, one third end sequence (7-10 s of a 30 s film).
-- **Sound** (not observable in the storyboards; practice from a built short). A low bed that rises with the
-  picture and falls before the end card, a soft whoosh peaking on a cut to black, one gentle tone under the
-  lockup, and a key click per character a person types, frame-exact, from the same frame array as the picture.
-  Nothing for things the screen draws by itself.
+- **Sound** (not observable in the storyboards; practice from a built short). A low recorded bed that rises with
+  the picture and falls away under the end card ([ambient-bed](primitives/ambient-bed.md)), and a key click per
+  character a person types, frame-exact, from the same frame array as the picture. Nothing for things the screen
+  draws by itself, and nothing on cuts or cards: no whooshes or tones.
 
 ## End cards
 

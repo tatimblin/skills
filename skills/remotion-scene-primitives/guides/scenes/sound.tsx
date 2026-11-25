@@ -4,8 +4,8 @@ import { G } from '../tokens';
 
 /**
  * The ambient bed as a timeline (audio has no picture): blue blocks are the film's shots, the yellow curve is the
- * bed's level (fade in with the first picture, flat, fade out under the lockup), the red spike is the one accent
- * on the end card. Drawn across the whole strip, one panel wide.
+ * bed's level (fade in with the first picture, flat, fade out under the lockup to silence on the last frame).
+ * Drawn across the whole strip, one panel wide.
  */
 export const AmbientBedGuide: React.FC<{ width?: number }> = ({ width = 5832 }) => {
   const film = 30;
@@ -27,7 +27,6 @@ export const AmbientBedGuide: React.FC<{ width?: number }> = ({ width = 5832 }) 
           <rect key={i} x={x(s) + 10} y={150} width={x(cards[i + 1] ?? film) - x(s) - 20} height={220} rx={24} fill={G.chrome2} />
         ))}
         <path d={bed} fill={G.yellow} fillOpacity={0.25} stroke={G.yellow} strokeWidth={16} strokeLinejoin="round" />
-        <path d={`M ${x(24.6) - 90} ${floor} L ${x(24.6)} 330 L ${x(24.6) + 90} ${floor} Z`} fill={G.red} />
         <line x1={left} y1={floor} x2={right} y2={floor} stroke={G.chrome3} strokeWidth={8} />
         {Array.from({ length: 7 }, (_, i) => (
           <line key={i} x1={x(i * 5)} y1={floor} x2={x(i * 5)} y2={floor + 50} stroke={G.chrome3} strokeWidth={8} />

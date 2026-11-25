@@ -23,8 +23,8 @@ Depth language: tilted, one browser window lying back on black as a slab, a focu
 | 22.6-24.4 | "Now available" | [end-card](primitives/end-card.md) |
 | 24.4-30.0 | Mark + wordmark, held, cut to black | end-card lockup |
 
-Sound: an [ambient bed](primitives/ambient-bed.md) rising with the fade-up, key clicks on the typed request only, a
-soft click on the cursor's press, a whoosh peaking at 19.9 s, a soft tone at 24.6 s.
+Sound: an [ambient bed](primitives/ambient-bed.md) rising with the fade-up and falling to silence under the lockup,
+key clicks on the typed request only, a soft click on the cursor's press; the cuts and cards stay silent.
 
 **Other surfaces, same spine** (ask → work → result → proof → end card):
 - *A CLI or terminal tool:* `WindowChrome` lying flat (tilt 58 → 50°, turn -34 → -26°, zoom 2.9 → 3.5 over

@@ -27,7 +27,7 @@ Installed as a Claude Code plugin, that path is `"$CLAUDE_PLUGIN_ROOT"`. The kit
 `keyFrames()` for key-click sync), `SelfDrawingPath` and `Comet`, `EndCard` (`Line`, `Lockup`), the frames
 `BrowserChrome`, `WindowChrome` and `PhoneFrame` (each a slab with a visible edge; copy `Slab.tsx` with them, and
 `WindowChrome.tsx` with `BrowserChrome`), `BlockGlyph` (block and box characters as rects), `Cursor` (with
-`pressAt()`).
+`pressAt()`), and `AmbientBed` (a looped recorded bed with fades; it also needs `@remotion/media`).
 
 ## Visual guides
 
@@ -122,7 +122,7 @@ has the steps. Add a guide with every new primitive.
 | Devices & integrations | Window chrome | Browser, desktop and phone frames from real point sizes, as slabs | [window-chrome](references/primitives/window-chrome.md) |
 | | Phone macro | Tilted macro over a phone screen; glass pops | [phone-macro](references/primitives/phone-macro.md) |
 | | Two-app split | Light partner half, dark half, synced fields | [two-app-split](references/primitives/two-app-split.md) |
-| Sound | Ambient bed | A low, steady drone under the whole film, with fades and one end accent; `scripts/fetch-ambient.mjs` finds one | [ambient-bed](references/primitives/ambient-bed.md) |
+| Sound | Ambient bed | A low, steady recorded drone under the whole film, with fades (`AmbientBed`); `scripts/fetch-ambient.mjs` finds one | [ambient-bed](references/primitives/ambient-bed.md) |
 
 ## Compose a film
 
