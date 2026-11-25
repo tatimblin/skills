@@ -11,9 +11,9 @@ import { shape } from './blocks';
  *    blinking cursor, for title screens and mock-ups.
  * Block elements and light box lines are drawn as rects (blocks.ts), so neighbouring cells meet without seams.
  *
- * Fonts are yours to load: pass `fontFamily` (default MONO_DEFAULT, system monospace). For a faithful Claude Code
- * screen bundle JetBrains Mono plus Noto Sans Symbols / Symbols 2 subsets (⏺ ⎿ ⏵ ✻ ✢ ✳ ✽ ⧉ …) with
- * @remotion/fonts and load them before the first frame (useTake's `fonts` option).
+ * Pass `fontFamily` (default MONO_DEFAULT, system monospace). For a faithful Claude Code screen use MONO from
+ * fonts/fonts.ts (bundled JetBrains Mono plus Noto Symbols subsets for ⏺ ⎿ ⏵ ✻ ✢ ✳ ✽ ⧉ …), and pass its loadFonts
+ * to useTake's `fonts` option so they load before the first frame.
  */
 
 export const MONO_DEFAULT = "'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace";

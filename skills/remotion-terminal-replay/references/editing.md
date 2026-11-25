@@ -65,7 +65,7 @@ import { TerminalScreen, fitGrid } from './replay/TerminalScreen';
 import { SpeedBadge } from './replay/SpeedBadge';
 import { keystrokes } from './replay/keystrokes';
 import { KeyClicks } from './KeyClicks';            // from remotion-keyboard-sounds
-import { loadFonts, MONO } from './fonts';          // yours: JetBrains Mono + Noto Symbols, via @remotion/fonts
+import { loadFonts, MONO } from './replay/fonts/fonts';   // the bundled JetBrains Mono + Noto Symbols
 
 export const Replay: React.FC = () => {
   const take = useTake('takes/hello/capture.jsonl.gz', { fonts: loadFonts });   // a stable function

@@ -29,9 +29,10 @@ SKILL_DIR=/absolute/path/to/remotion-terminal-replay   # the directory containin
 | `scripts/rhythm.mjs` | The human typing model: `delays(text, opts)`, `frames(text, start, fps, opts)` |
 | `scripts/scrub.mjs` | Scrub a take into `capture.jsonl.gz`, and `audit` it |
 | `scripts/claude-code.mjs` | `ready`, `slash`, `quit`, `BUSY` for stories that run `claude` |
-| `assets/` | Remotion: `TerminalScreen.tsx`, `capture.ts`, `useTake.ts`, `edl.ts`, `keystrokes.ts`, `SpeedBadge.tsx`, `ansi.ts`, `blocks.ts`, `rhythm.ts` |
+| `assets/` | Remotion: `TerminalScreen.tsx`, `capture.ts`, `useTake.ts`, `edl.ts`, `keystrokes.ts`, `SpeedBadge.tsx`, `ansi.ts`, `blocks.ts`, `rhythm.ts`, and `fonts/` (the bundled OFL fonts and `fonts.ts`) |
 
-Scripts need node 18+, tmux 3.x and `script(1)`, and nothing from npm. Assets need only `react` and `remotion`.
+Scripts need node 18+, tmux 3.x and `script(1)`, and nothing from npm. Assets need only `react` and `remotion`,
+and `fonts/` also `@remotion/fonts`.
 
 ## Workflow
 
@@ -69,14 +70,14 @@ Scripts need node 18+, tmux 3.x and `script(1)`, and nothing from npm. Assets ne
 
 4. **Install the replay pieces** into the Remotion project:
    ```bash
-   mkdir -p src/replay && cp "$SKILL_DIR"/assets/* src/replay/
+   mkdir -p src/replay && cp -R "$SKILL_DIR"/assets/. src/replay/
    ```
 
 5. **Edit and compose.** Write the edit against the take's markers and on-screen text, then draw the frame at each
    output frame's source time. [references/editing.md](references/editing.md) has the anchor and segment
    reference, the full composition and the rules for cutting model time honestly.
    ```tsx
-   const take = useTake('takes/hello/capture.jsonl.gz', { fonts: loadFonts });
+   const take = useTake('takes/hello/capture.jsonl.gz', { fonts: loadFonts });   // from ./replay/fonts/fonts
    if (!take) return null;
    const ed = resolveEdit(take, edit, fps);
    const t = sourceTime(ed, frame, fps);
@@ -96,25 +97,23 @@ Scripts need node 18+, tmux 3.x and `script(1)`, and nothing from npm. Assets ne
 
 ## Fonts
 
-The skill bundles no fonts. `TerminalScreen` takes `fontFamily` (default `MONO_DEFAULT`, a system monospace
-stack). For a faithful Claude Code screen, bundle **JetBrains Mono** (Regular, Bold, Italic; OFL) and subsets of
-**Noto Sans Symbols 2**, **Noto Sans Symbols** and **Noto Sans Math** (OFL) for the glyphs JetBrains Mono lacks
-(`⏺ ⎿ ⏵ ✻ ✢ ✳ ✽ ⧉`), load them with `@remotion/fonts`, and pass a stable `loadFonts` to `useTake` so no frame
-renders before them:
+The skill bundles them in `assets/fonts/`, all under the SIL Open Font License 1.1 with each licence beside its
+files: **JetBrains Mono** (Regular, Bold, Italic) for the terminal; subsets of **Noto Sans Symbols 2**, **Noto Sans
+Symbols** and **Noto Sans Math** for the glyphs JetBrains Mono lacks (`⏺ ⎿ ⏵ ✻ ✢ ✳ ✽ ⧉`); and **Inter** (variable,
+Latin) for titles and captions. `fonts/fonts.ts` loads them with `@remotion/fonts` and exports `MONO` (the terminal
+stack), `SANS` (Inter, with Symbols 2 for a `✳` in a window title) and `loadFonts`, a stable function to pass to
+`useTake` so no frame renders before the fonts:
 
 ```ts
-export const MONO = "'JetBrains Mono', 'Symbols2', 'Symbols', 'Math'";
-let loaded: Promise<unknown> | null = null;
-export const loadFonts = () => (loaded ||= Promise.all([
-  loadFont({ family: 'JetBrains Mono', url: staticFile('fonts/JetBrainsMono-Regular.woff2'), weight: '400' }),
-  loadFont({ family: 'JetBrains Mono', url: staticFile('fonts/JetBrainsMono-Bold.woff2'), weight: '700' }),
-  loadFont({ family: 'Symbols2', url: staticFile('fonts/NotoSansSymbols2-subset.woff2') }),
-  // … Symbols, Math
-]));
+import { loadFonts, MONO } from './replay/fonts/fonts';
+const take = useTake('takes/hello/capture.jsonl.gz', { fonts: loadFonts });
+// <TerminalScreen … fontFamily={MONO} />
 ```
 
-Subset with `pyftsubset <font> --unicodes=U+2190-21FF,U+2300-23FF,U+25A0-25FF,U+2600-27BF,U+2B00-2BFF
---flavor=woff2`. `gridFor(fontSize)` assumes JetBrains Mono's 0.6 em advance; pass `cellRatio` for another font.
+The `.woff2` imports resolve through Remotion's bundler; `fonts/woff2.d.ts` declares them for `tsc`. Needs
+`npx remotion add @remotion/fonts`. Copy the `OFL-*.txt` files wherever the fonts go (the licence requires it). The
+header of `fonts.ts` lists the subset ranges, cut with `pyftsubset <font> --unicodes=<ranges> --flavor=woff2`, if you
+need more glyphs. `gridFor(fontSize)` assumes JetBrains Mono's 0.6 em advance; pass `cellRatio` for another font.
 
 ## TerminalScreen
 

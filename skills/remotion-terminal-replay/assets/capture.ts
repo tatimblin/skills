@@ -66,8 +66,12 @@ export async function fetchTakeText(url: string): Promise<string> {
   if (!r.ok) throw new Error(`take ${url}: HTTP ${r.status}`);
   const buf = new Uint8Array(await r.arrayBuffer());
   if (buf[0] === 0x1f && buf[1] === 0x8b) {
-    const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return new Response(stream).text();
+    // Through the stream's writer rather than pipeThrough(): TypeScript's DOM lib types the gzip stream's input as
+    // BufferSource, which pipeThrough() from a byte stream refuses.
+    const gunzip = new DecompressionStream('gzip');
+    const writer = gunzip.writable.getWriter();
+    const [text] = await Promise.all([new Response(gunzip.readable).text(), writer.write(buf).then(() => writer.close())]);
+    return text;
   }
   return new TextDecoder().decode(buf);
 }
