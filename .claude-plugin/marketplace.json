@@ -97,6 +97,17 @@
         "grocery",
         "assistant"
       ]
+    },
+    {
+      "name": "remotion-scene-primitives",
+      "source": "./skills/remotion-scene-primitives",
+      "category": "video",
+      "tags": [
+        "remotion",
+        "video",
+        "motion-design",
+        "launch-video"
+      ]
     }
   ]
 }

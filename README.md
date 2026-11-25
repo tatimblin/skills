@@ -28,6 +28,7 @@ Or as a Claude Code plugin, which adds version tracking and automatic updates:
 /plugin install ea-email@tatimblin-skills
 /plugin install ea-calendar@tatimblin-skills
 /plugin install ea-chef@tatimblin-skills
+/plugin install remotion-scene-primitives@tatimblin-skills
 ```
 
 **`local-routine` needs the plugin install to actually fire.** It ships a
@@ -52,6 +53,7 @@ has no hook of its own, and the other skills here need no hook at all.
 | [`ea-email`](skills/ea-email/) | The email domain for `executive-assistant`: triages unsorted Gmail by your playbook and proposes filters for rules that have proven stable |
 | [`ea-calendar`](skills/ea-calendar/) | The calendar domain for `executive-assistant`: turns confirmations into events without duplicates and keeps the reminder ledger in step with your calendar |
 | [`ea-chef`](skills/ea-chef/) | The meal-planning advisor for `executive-assistant`: saves recipes, turns a week of meals into a plan and a combined shopping list, and reminds you what's for dinner |
+| [`remotion-scene-primitives`](skills/remotion-scene-primitives/) | A library of scene primitives, a house style and beat sheets for product teaser and launch videos in Remotion |
 
 ---
 
