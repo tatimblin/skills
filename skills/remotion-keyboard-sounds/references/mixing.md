@@ -15,9 +15,15 @@ reads about −28 LUFS on its own; the bed lifts the whole mix into range.
 
 ## Rhythm
 
-- `typingFrames(text, start, fps, { cps })`: 8–12 characters a second reads as fluent; 5–7 as deliberate;
-  above 14 sounds like a macro. Keep `jitter` at 0.4–0.6.
-- A beat before return (`returnPause`, ~0.35 s) sells "sending".
+- `typingFrames(text, start, fps, { cps, seed })` runs the shared typing model (`rhythm.ts`): a beat at each
+  word boundary (longer after punctuation), bursts at 0.5–0.7× the base gap through common bigrams and familiar
+  words (`the`, `and`, `git`, `/room`), a hesitation before shifted keys, digits and symbols, a stumble across
+  the hands, rare thinking pauses at clauses (`thinking: 0` turns them off), a slow first key, slowing over the
+  last keys of a line and a 300–600 ms pause before return, which sells "sending".
+- `cps` (default 10) is the base rate: 8–12 reads as fluent; 5–7 as deliberate; above 14 sounds like a macro. The
+  word beats make the real pace a little slower. `jitter` (default 0.35) sets how uneven regular gaps are; the same
+  `seed` always gives the same frames. `familiar` lists the words typed in a burst.
+- 1.0's `wordPause` and `returnPause` are still accepted but ignored.
 - Long strings: speed the picture up (show it as model time) rather than packing keys into a buzz.
 
 ## Check a render

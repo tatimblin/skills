@@ -1,33 +1,31 @@
-import { random } from 'remotion';
+import { delays, type RhythmOptions } from './rhythm';
 
-export type Rhythm = {
-  /** Mean characters per second (a fluent typist is about 8–12). */
-  cps?: number;
-  /** How uneven the gaps are, 0–1. */
-  jitter?: number;
-  /** Extra pause after a space or punctuation, in seconds. */
+export type Rhythm = Omit<RhythmOptions, 'typos'> & {
+  /** @deprecated 1.0 option, ignored: the model's word beat (longer after punctuation) replaces it. */
   wordPause?: number;
-  /** Pause before a return ('\n'), in seconds. */
+  /** @deprecated 1.0 option, ignored: the model pauses 300–600 ms before Enter. */
   returnPause?: number;
-  seed?: string;
 };
 
 /**
- * The frame each character of `text` is typed on, with a human rhythm: uneven gaps, a beat after each word and
- * a pause before return. Deterministic for a given seed. Feed the result to KeyClicks `at`, and to whatever draws
- * the text, so the picture and the sound share one timeline.
+ * The frame each character of `text` is typed on, with the shared human typing model (rhythm.ts): a beat at each
+ * word boundary (longer after punctuation), bursts through common bigrams and familiar words, a hesitation before
+ * shifted keys, digits and symbols, a stumble across the hands, rare thinking pauses at clauses, a slow first key,
+ * slowing near the end of a line and a pause before Enter. Deterministic for a given seed (default 'typing').
+ * Feed the result to KeyClicks `at`, and to whatever draws the text, so the picture and the sound share one
+ * timeline.
+ *
+ * `rhythm` is the options (cps default 10) or just a seed string. One frame per character of `text`; for typos
+ * (extra keys and Backspaces) call `frames()` from rhythm.ts, which returns the key sequence too.
  */
-export function typingFrames(text: string, startFrame: number, fps: number, rhythm: Rhythm = {}): number[] {
-  const { cps = 10, jitter = 0.5, wordPause = 0.06, returnPause = 0.35, seed = 'typing' } = rhythm;
+export function typingFrames(text: string, startFrame: number, fps: number, rhythm: Rhythm | string = {}): number[] {
+  const { wordPause: _w, returnPause: _r, ...opts }: Rhythm = typeof rhythm === 'string' ? { seed: rhythm } : rhythm;
+  const { gaps } = delays(text, { ...opts, cps: opts.cps ?? 10, seed: opts.seed ?? 'typing', typos: 0 });
   const out: number[] = [];
-  let t = startFrame;
-  [...text].forEach((ch, i) => {
-    out.push(Math.round(t));
-    const next = text[i + 1];
-    let gap = (1 / cps) * (1 - jitter / 2 + random(`${seed}-${i}`) * jitter);
-    if (ch === ' ' || /[.,;:!?]/.test(ch)) gap += wordPause;
-    if (next === '\n') gap += returnPause;
-    t += gap * fps;
+  let ms = 0;
+  gaps.forEach((g, i) => {
+    if (i > 0) ms += g;
+    out.push(Math.round(startFrame + (ms / 1000) * fps));
   });
   return out;
 }

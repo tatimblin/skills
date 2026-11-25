@@ -1,7 +1,12 @@
 /**
- * The human typing model, for synthetic screens in Remotion: the same algorithm as the skill's scripts/rhythm.mjs
- * (which the recorder uses between real keystrokes), so a drawn prompt types with the rhythm a recorded one has.
- * Seeded and deterministic; no imports. Keep the two in step: scripts/test/rhythm.test.mjs compares them.
+ * The human typing model, for synthetic screens in Remotion: the same algorithm as remotion-terminal-replay's
+ * scripts/rhythm.mjs (which the recorder uses between real keystrokes), so a drawn prompt types with the rhythm a
+ * recorded one has. Seeded and deterministic; no imports.
+ *
+ * Copies to keep in sync (each plugin installs on its own, so none can import another):
+ *   remotion-terminal-replay/assets/rhythm.ts     typed, for replay
+ *   remotion-keyboard-sounds/assets/rhythm.ts     byte-identical to it (keyboard-sounds scripts/test/typing.test.mjs checks)
+ *   remotion-terminal-replay/scripts/rhythm.mjs   the same algorithm untyped (terminal-replay scripts/test/rhythm.test.mjs checks)
  *
  *   delays(text, opts) -> { keys, gaps, why, total }   gaps[i] = ms before keys[i] (gaps[0] is the lead-in)
  *   frames(text, startFrame, fps, opts) -> { at, text }  the frame of each key, for a screen and for KeyClicks

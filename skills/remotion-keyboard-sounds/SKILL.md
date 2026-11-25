@@ -9,8 +9,9 @@ Typing in a product video sells the moment, and fake clicks ruin it: one sample 
 machine-gun rhythm. This skill uses real recordings instead. A Mechvibes sound pack holds a whole keyboard
 recorded key by key, with each key's press and release; `scripts/cut-pack.mjs` cuts it into clips, and the
 `KeyClicks` component plays the right key's press on the exact frame a character appears, then its release
-60–100 ms later. `typingFrames()` gives the typing a human rhythm, and both the picture and the sound read the
-same frames, so they can never drift.
+60–100 ms later. `typingFrames()` gives the typing a human rhythm (the seeded model in `assets/rhythm.ts`, shared
+with the remotion-terminal-replay skill's recorder), and both the picture and the sound read the same frames, so
+they can never drift.
 
 No audio ships with this skill. You fetch a pack into the video project and check its licence (step 2).
 
@@ -27,7 +28,7 @@ SKILL_DIR=/absolute/path/to/remotion-keyboard-sounds   # the directory containin
 1. **Install the pieces** into the Remotion project (needs `@remotion/media` for `<Audio>`, node 18+, ffmpeg):
    ```bash
    npx remotion add @remotion/media
-   cp "$SKILL_DIR"/assets/{KeyClicks.tsx,typing.ts} src/components/
+   cp "$SKILL_DIR"/assets/{KeyClicks.tsx,typing.ts,rhythm.ts} src/components/
    ```
 2. **Choose a pack and check its licence** (read [references/licensing.md](references/licensing.md) first):
    - The packs bundled in the Mechvibes repo are MIT. `node "$SKILL_DIR"/scripts/cut-pack.mjs --list` names them
@@ -52,7 +53,7 @@ SKILL_DIR=/absolute/path/to/remotion-keyboard-sounds   # the directory containin
    const TEXT = '/room';
    export const Prompt: React.FC = () => {
      const { fps } = useVideoConfig();
-     const at = typingFrames(TEXT, 90, fps, { cps: 9 });           // frame of each character
+     const at = typingFrames(TEXT, 90, fps, { cps: 9, seed: 'prompt' }); // frame of each character
      return (
        <>
          <TypedText text={TEXT} at={at} />                          {/* your renderer: char i shows from at[i] */}
@@ -62,7 +63,9 @@ SKILL_DIR=/absolute/path/to/remotion-keyboard-sounds   # the directory containin
    };
    ```
    Any component that reveals text by frame works: give it the same `at` array. Add `'\n'` to `text` for the
-   return key, `'\b'` for backspace. The scene-primitives skill's `keyFrames()` output can feed `at` directly.
+   return key, `'\b'` for backspace. The scene-primitives skill's `keyFrames()` output and the terminal-replay
+   skill's recorded keystrokes can feed `at` directly. For typos, use `frames(text, start, fps, { typos: 0.03 })`
+   from `rhythm.ts`: it returns `at` and the key sequence (with the slips and Backspaces) to pass as `text`.
 5. **Mix it** under the rest of the soundtrack ([references/mixing.md](references/mixing.md)): keys are the
    foreground during typing, about 6–10 dB above an ambient bed; nothing plays over them but the bed.
 6. **Verify** the render: loudness and onsets, with the commands in [references/mixing.md](references/mixing.md).
