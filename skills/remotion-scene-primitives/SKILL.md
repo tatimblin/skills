@@ -122,7 +122,7 @@ has the steps. Add a guide with every new primitive.
 | Devices & integrations | Window chrome | Browser, desktop and phone frames from real point sizes, as slabs | [window-chrome](references/primitives/window-chrome.md) |
 | | Phone macro | Tilted macro over a phone screen; glass pops | [phone-macro](references/primitives/phone-macro.md) |
 | | Two-app split | Light partner half, dark half, synced fields | [two-app-split](references/primitives/two-app-split.md) |
-| Sound | Ambient bed | A low, steady drone under the whole film, with fades and one end accent | [ambient-bed](references/primitives/ambient-bed.md) |
+| Sound | Ambient bed | A low, steady drone under the whole film, with fades and one end accent; `scripts/fetch-ambient.mjs` finds one | [ambient-bed](references/primitives/ambient-bed.md) |
 
 ## Compose a film
 

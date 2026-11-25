@@ -22,7 +22,20 @@ if any, never plays under typing. Launch films use it to make black feel like a 
 | brightness | spectral centroid ~100-800 Hz | darker reads "premium"; hiss and birds read "nature video" |
 | cut accents | one whoosh or swell at most, on the end card | hard cuts between shots stay silent |
 
-**Choosing a bed.** Pick steady and dark, by numbers before by ear:
+**Getting a bed.** `scripts/fetch-ambient.mjs` does the whole loop from the video project's root:
+
+```bash
+node "$SKILL_DIR"/scripts/fetch-ambient.mjs --list                  # free packs, sizes, terms
+node "$SKILL_DIR"/scripts/fetch-ambient.mjs fetch ambient-15        # 28 MB; the cinematic-* packs are ~1 GB each
+node "$SKILL_DIR"/scripts/fetch-ambient.mjs rank --top 8            # steady and dark first (or --dir ANY_FOLDER)
+node "$SKILL_DIR"/scripts/fetch-ambient.mjs pick ".ambient-cache/ambient-15/…/Windy Desert.mp3"
+# -> public/sfx/ambient/windy-desert.mp3 at -22 LUFS, for <AmbientBed src="sfx/ambient/windy-desert.mp3" />
+```
+
+Downloads go to `.ambient-cache/` and picks to `public/sfx/ambient/`: gitignore both in a public repo. Audition the
+top few before picking; the numbers narrow the field, your ear decides.
+
+**Choosing by hand.** The same measurements, for any file:
 
 ```bash
 # loudness and loudness range (LRA): want LRA under ~7
