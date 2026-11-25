@@ -7,7 +7,6 @@
 | Key presses | `volume` 0.7–0.9 | The foreground while typing. Space and return play at full `volume`, letters at 80–100%. |
 | Key releases | 80% of the press | Built into `KeyClicks`. |
 | Ambient bed | 6–10 dB under the keys | Duck it 3 dB while typing if the keys get lost on a phone speaker. |
-| Whoosh or swell on a cut | about the level of the keys | Peak on the cut frame, never under typing. |
 | Music | Leave it out under typing, or duck it 10 dB | Keys and music fight in the same range. |
 
 Targets for a social video: about −16 to −20 LUFS integrated, true peak below −1 dBTP. A typing-only passage

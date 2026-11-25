@@ -77,5 +77,5 @@ SKILL_DIR=/absolute/path/to/remotion-keyboard-sounds   # the directory containin
   with no key in the pack (an emoji) falls back to `KeyJ`.
 - Frames quantize timing to 1/fps (33 ms at 30 fps). That is fine for presses; holds of 60–100 ms land 2–3
   frames later. At 60 fps the rhythm is finer.
-- Synthesized clicks (noise bursts) are the fallback when no licensed recording fits; they rarely convince.
+- Use recorded packs only: synthesized clicks (noise bursts) don't convince.
 - Model output streaming onto the screen is not typing: give it no key sounds.
