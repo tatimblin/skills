@@ -23,7 +23,9 @@ reads about −28 LUFS on its own; the bed lifts the whole mix into range.
   word beats make the real pace a little slower. `jitter` (default 0.35) sets how uneven regular gaps are; the same
   `seed` always gives the same frames. `familiar` lists the words typed in a burst.
 - 1.0's `wordPause` and `returnPause` are still accepted but ignored.
-- Long strings: speed the picture up (show it as model time) rather than packing keys into a buzz.
+- Long strings: cut the middle of the line in the edit (an honest cut, keys still sounding while the line is out
+  of frame) rather than packing keys into a buzz. Never speed typing up: the rhythm is what sells it, and
+  remotion-terminal-replay's edit keeps typing at 1× for the same reason.
 
 ## Check a render
 

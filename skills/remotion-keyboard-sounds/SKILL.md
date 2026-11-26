@@ -79,3 +79,6 @@ SKILL_DIR=/absolute/path/to/remotion-keyboard-sounds   # the directory containin
   frames later. At 60 fps the rhythm is finer.
 - Use recorded packs only: synthesized clicks (noise bursts) don't convince.
 - Model output streaming onto the screen is not typing: give it no key sounds.
+- Keys keep sounding when the typed line is out of frame or cut around: the sound proves the typing while the
+  picture moves on. Every key press the viewer sees should click, Enter on an approval included; check that none
+  fell in a cut (remotion-terminal-replay's `keystrokes()` lists them in `warnings`).
