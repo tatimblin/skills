@@ -33,7 +33,7 @@ node "$SKILL_DIR"/scripts/take.mjs run stories/hello.mjs --dir out/takes/hello  
 
 The run prints `take ok: N frames, N keys, N markers, S s` and writes `capture.jsonl` and `run.json` (sizes,
 markers, counts, status). A wait that times out aborts the take with the pane's text in the error (`status:
-"aborted"`, exit 1); Ctrl-C finalises what was recorded (`"interrupted"`, exit 130). Nothing hangs.
+"aborted"`, exit 1); Ctrl-C finalises what was recorded and runs the story's `cleanup` (`"interrupted"`, exit 130). Nothing hangs.
 
 ## The Take API
 

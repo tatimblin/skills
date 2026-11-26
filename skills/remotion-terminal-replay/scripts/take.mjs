@@ -460,15 +460,20 @@ async function run(o) {
     if (error) process.stderr.write(`take: ${error instanceof Error ? error.message : error}\n`);
     return s;
   }));
-  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { finish('interrupted').then(() => process.exit(130)); });
+  // An interrupted take still runs the story's cleanup (temp dirs, processes it started), once.
+  let cleaned = null;
+  const cleanup = () => (cleaned ||= Promise.resolve(typeof cfg.cleanup === 'function' ? cfg.cleanup() : undefined).catch((e) => {
+    process.stderr.write(`take: cleanup failed: ${e instanceof Error ? e.message : e}\n`);
+  }));
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { finish('interrupted').then(cleanup).then(() => process.exit(130)); });
   try {
     await mod.default(take);
     await finish('ok');
-    if (typeof cfg.cleanup === 'function') await cfg.cleanup();
+    await cleanup();
     return 0;
   } catch (e) {
     await finish('aborted', e instanceof Error ? e.message : String(e));
-    if (typeof cfg.cleanup === 'function') await cfg.cleanup();
+    await cleanup();
     return 1;
   }
 }
