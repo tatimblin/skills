@@ -9,7 +9,7 @@ Camera & planes
 **Looks like.** Product cards (one per project, plan, environment or profile) travel up through 3D space one after another,
 each tumbling at its own angle. Each card starts split into two or three depth layers (header, body, chips)
 that converge as it passes; one and a half to two cards are on screen at once. The last card settles near
-face-on and hands off to the tagline.
+face-on and hands off to the tagline (or, in a teaser, keeps travelling: *No settle*, below).
 
 **Use when.** "One of these per X": showing variety plus structure without reading every field.
 
@@ -76,8 +76,11 @@ them. `depth` stacks 1 px slices behind the face, a bright rim then a body darke
 reads as a physical card with an edge as it turns, not paper (the kit's version is `assets/Slab.tsx`). The card
 div keeps `transform-style: preserve-3d`; a `filter` or `opacity < 1` on it flattens the slab away.
 
-**Variations.** Add `blur(4-8px)` to a card while it is closest to the lens (early in its pass) and drop farther
-cards to opacity 0.5-0.7 (both flatten the slab, so only on cards too small or too far for the edge to read). Exit into [lift-to-tagline](lift-to-tagline.md).
+**Variations.**
+- *No settle:* the last card keeps travelling and fades under the title instead of easing to face-on
+  ([end-card](end-card.md), *Title over the last shot*).
+- *Close and far:* add `blur(4-8px)` to a card while it is closest to the lens (early in its pass) and drop farther
+  cards to opacity 0.5-0.7 (both flatten the slab, so only on cards too small or too far for the edge to read). Exit into [lift-to-tagline](lift-to-tagline.md).
 
 **Pairs with.** [lift-to-tagline](lift-to-tagline.md), [end-card](end-card.md).
 

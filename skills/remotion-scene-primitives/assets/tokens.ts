@@ -23,8 +23,13 @@ export const FONT = {
   mono: "'JetBrains Mono', ui-monospace, monospace",
 } as const;
 
-/** The motion vocabulary. `drift` is the camera, `out` every reveal, `inOut` pull-backs, `whip` fast re-angles. */
+/**
+ * The motion vocabulary. `through` is the camera (constant speed; `glide()` in path.ts for a path through keys),
+ * `out` every reveal, `inOut` a rack or a pull-back that is the beat, `whip` fast re-angles. `drift` eases from rest
+ * to rest: opt in for a film's very last move only, never at the start of a shot.
+ */
 export const EASE = {
+  through: Easing.linear,
   drift: Easing.bezier(0.45, 0, 0.2, 1),
   out: Easing.bezier(0.16, 1, 0.3, 1),
   inOut: Easing.bezier(0.65, 0, 0.35, 1),

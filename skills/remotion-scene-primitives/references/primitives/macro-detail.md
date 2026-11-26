@@ -10,8 +10,8 @@ Camera & planes
 width with its neighbours falling into blur. The beat is a single state change: a segmented control slides from
 "Diff" to "Guide", a status icon fills, a button presses. Native UI type at 3-4× reads as a headline.
 
-**Use when.** The feature is one control or one state change; between wider shots for emphasis; as the climax
-line of a prompt → result story.
+**Use when.** The feature is one control or one state change: as the one macro of a film, when a single control
+is the feature. A payoff usually reads in a normal framing; a macro per beat makes everything a highlight.
 
 | Parameter | Default | Range and notes |
 |---|---|---|

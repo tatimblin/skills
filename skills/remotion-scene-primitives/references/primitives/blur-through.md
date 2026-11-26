@@ -60,16 +60,19 @@ export const BlurThrough: React.FC<{ a: React.ReactNode; b: React.ReactNode; aSe
 With `@remotion/transitions` installed, the same look is a custom presentation in a `<TransitionSeries>`
 (outgoing `blur(0 → 20px)` + opacity, incoming mirrored).
 
-**The cut vocabulary** (what to use instead, most of the time).
-- *Hard cut on action:* every 2-4 s inside a demo, and each cut changes the crop **and** the angle (flip the
-  sign of yaw or roll). No dissolves between UI shots.
+**The cut vocabulary** (what to use instead, most of the time). A shot lasts as long as its action; cut when the
+story moves on.
+- *Travel through:* the camera keeps moving past one window to find the next, already in motion
+  ([travel-through](travel-through.md)). Try this first.
+- *Hard cut on action:* the next shot opens already moving. Changing the crop and the angle on each cut (flip the
+  sign of yaw or roll) is the 16:9 launch habit, not a rule. No dissolves between UI shots.
 - *Black beat:* 0.5-1 s of pure black between the demo and the end cards.
 - *Exposure flip:* a hard cut from the dark world to a bright one (problem → solution, your app → a partner's
   light app) and back. Optionally a 2-frame white flash at 60%.
 - *Match cut across apps:* an action in one app (a mention, a link click) cuts straight to its result in the
   other; the data visibly matches and the destination's properties pop in 0.3 s after the cut.
 
-**Pairs with.** [end-card](end-card.md), [title-card](title-card.md), [whip](whip.md).
+**Pairs with.** [travel-through](travel-through.md), [end-card](end-card.md), [title-card](title-card.md), [whip](whip.md).
 
 **Seen in.** [Introducing Linear For Agents @ 0:19](https://www.youtube.com/watch?v=sbwOQV5zY34&t=19s) ·
 [Introducing the Linear Salesforce integration @ 0:10](https://www.youtube.com/watch?v=ZTIs7cjBC3M&t=10s) ·

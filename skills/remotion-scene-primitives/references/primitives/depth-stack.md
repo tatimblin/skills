@@ -8,9 +8,12 @@ Camera & planes
 
 **Looks like.** Two or three panels (or rings, or cards) layered in depth, each further right, higher and further
 back than the last, so variants can be compared in one frame. Farther panels are dimmer and softer. They slide
-in from the right and back, one after another, while the camera pushes slowly.
+in from the right and back, one after another, while the camera pushes slowly. Each panel needs its own drift
+after it arrives: the rig must not move them as one.
 
-**Use when.** A feature has types or modes (scheduled vs continuous), or many instances of one thing.
+**Use when.** A feature has types or modes (scheduled vs continuous), or many instances of one thing, in 16:9.
+For 9:16 or any two-window story use [paper-stack](paper-stack.md): same size, heavy overlap, independent
+motion.
 
 | Parameter | Default | Range and notes |
 |---|---|---|

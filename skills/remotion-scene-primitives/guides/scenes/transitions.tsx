@@ -1,11 +1,12 @@
 import React from 'react';
-import { AbsoluteFill, Easing } from 'remotion';
+import { AbsoluteFill } from 'remotion';
 import { EASE } from '../../assets/tokens';
 import { BlurThrough } from '../../snippets/blur-through';
+import { TravelThrough } from '../../snippets/travel-through';
 import { WhipReangle } from '../../snippets/whip';
 import { AppWindow, Bar, Box, Lines, Row } from '../Placeholder';
 import { useBetween } from '../time';
-import { G } from '../tokens';
+import { G, PANEL } from '../tokens';
 
 const ShotA: React.FC = () => (
   <AbsoluteFill style={{ background: G.black, alignItems: 'center', justifyContent: 'center' }}>
@@ -47,7 +48,8 @@ export const WhipGuide: React.FC = () => (
 );
 
 export const LiftToTaglineGuide: React.FC = () => {
-  const lift = useBetween(0, 2, Easing.in(Easing.quad));
+  // the hero carries the speed it already had: constant, not accelerating from rest
+  const lift = useBetween(0, 2);
   const heroOpacity = 1 - useBetween(0.7, 2);
   const tag = useBetween(0.5, 1.1, EASE.out);
   return (
@@ -66,3 +68,34 @@ export const LiftToTaglineGuide: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+/** The camera slides past the blue window to the red one at one speed; the grey arrow is that speed, unchanged. */
+export const TravelThroughGuide: React.FC = () => (
+  <AbsoluteFill style={{ background: G.black }}>
+    <TravelThrough
+      a={
+        <AppWindow width={1000} height={640}>
+          <Box w={560} h={260} color={G.blue} pad={40}>
+            <Lines widths={[260, 380, 200]} h={28} gap={30} />
+          </Box>
+        </AppWindow>
+      }
+      b={
+        <AppWindow width={1000} height={640}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+            {[0, 1, 2].map((i) => (
+              <Row key={i} w={680} h={110} fill={G.red} icon={G.chrome} widths={[300 - i * 40, 100]} />
+            ))}
+          </div>
+        </AppWindow>
+      }
+      gap={1500}
+      speed={650}
+      start={-250}
+    />
+    <div style={{ position: 'absolute', left: PANEL.w / 2 - 260, top: PANEL.h - 120, display: 'flex', alignItems: 'center' }}>
+      <div style={{ width: 440, height: 22, background: G.chrome3 }} />
+      <div style={{ width: 0, height: 0, borderTop: '40px solid transparent', borderBottom: '40px solid transparent', borderLeft: `70px solid ${G.chrome3}` }} />
+    </div>
+  </AbsoluteFill>
+);

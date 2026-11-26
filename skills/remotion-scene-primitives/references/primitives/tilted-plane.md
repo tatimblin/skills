@@ -8,7 +8,7 @@ Camera & planes · kit: `assets/TiltedPlane.tsx`
 
 **Looks like.** A real UI view (a window, a panel, a document, a diagram) lies in 3D like a sheet of paper on a
 desk, tilted back and rolled, bleeding off two or more frame edges. The camera never stops: it slides across the
-sheet and pushes in a few percent while the content animates on its own. Black beyond the sheet. This is the
+sheet *while* pushing in a few percent, one move, while the content animates on its own. Black beyond the sheet. This is the
 default container for every UI beat in the 2026 films.
 
 **Use when.** Any product shot that would otherwise be a flat screenshot. Pair it with a focus band.
@@ -20,25 +20,27 @@ default container for every UI beat in the 2026 films.
 | yaw (rotateY) | -15° | -20 to +20°; which side recedes |
 | zoom | 1.0 → 1.08 | per shot; 2-3.5 for close shots of 1× UI |
 | drift | 3-8% of frame per second | toward the subject; never zero |
-| shot length | 3 s | 2-6 s, hard cut to a new crop **and** a new angle |
-| easing | `bezier(0.45, 0, 0.2, 1)` | or linear; the drift must not settle and stop |
+| shot length | as long as its action | when two shots share a window, carry the velocity across the cut (`steady()`) |
+| easing | linear | or a spline through keys (`glide()`); never an ease from rest at the start of a shot; the drift must not settle and stop |
 | perspective | 1600 px | 1200-2200; lower is more dramatic |
 | thickness | `'md'`, 8 px | `'sm'` 5 px, `'lg'` 14 px; fixed, not scaled by width |
 
 ```tsx
 import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 
 type Pose = { x: number; y: number; zoom: number; tilt: number; turn: number; yaw: number };
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
-/** Puts plane point (x, y) at frame centre and pivots every angle around it, drifting from `from` to `to`. */
+/**
+ * Puts plane point (x, y) at frame centre and pivots every angle around it, drifting from `from` to `to` at one
+ * speed: already moving on the first frame, still moving on the last.
+ */
 export const TiltedShot: React.FC<{ width: number; height: number; from: Pose; to: Pose; children: React.ReactNode }> = ({
   width, height, from, to, children,
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const t = interpolate(frame, [0, durationInFrames], [0, 1], { ...clamp, easing: Easing.bezier(0.45, 0, 0.2, 1) });
+  const t = frame / durationInFrames; // linear: no ease from rest, no settle
   const m = (k: keyof Pose) => from[k] + (to[k] - from[k]) * t;
   return (
     <AbsoluteFill style={{ background: '#000', perspective: 1600 }}>
@@ -58,7 +60,14 @@ export const TiltedShot: React.FC<{ width: number; height: number; from: Pose; t
 };
 ```
 
-Use it inside a `<Sequence durationInFrames={3 * fps}>` so `durationInFrames` is the shot's length. Proven
+Use it inside a `<Sequence durationInFrames={3 * fps}>` so `durationInFrames` is the shot's length.
+
+**The kit's camera.** `TiltedPlane` moves linearly from `from` to `to` by default and keeps that speed past
+`duration`. For a path through several poses pass `keys={[[0, a], [2.4, b], [5, c]]}` (seconds, poses): it glides
+through them on a monotone spline, no overshoot, never stopping on a key. Pass `clock` (seconds of output time) to
+run one camera path across a shot's trims, and `ease={EASE.drift}` only for a film's very last move. For an orbit
+or any move you compute, pass the pose per frame as `from`. `poseAt()` gives the pose for any time, `project()`
+where a plane point lands on screen, and `bandAlong()` a focus band along a row. Proven
 values from a built short (a desktop window lying almost flat): tilt 58° → 50°, turn -34° → -26°, zoom 2.9 → 3.5
 over 5.2 s, target drifting from the top-left corner (70, 130) to the input line (150, 330).
 
@@ -82,9 +91,12 @@ a layer: about 26 per panel is cheap.
   angles from far (x +620, y +1500, z -900, rotateX 52°, rotateY -42°, rotateZ 16°) to rest (12°, -16°, -3°).
   2025 energy; the 2026 films open already in motion instead.
 - *Content scroll:* translate the content inside the plane while the plane drifts; the two speeds give parallax.
-- *Second camera:* cut between two poses that mirror each other (yaw +15 ↔ -15, turn -10 ↔ +10).
+- *Second camera:* cut between two poses that mirror each other (yaw +15 ↔ -15, turn -10 ↔ +10). A 16:9 launch
+  habit; in a teaser prefer moving past the window to the next subject ([travel-through](travel-through.md)) or a
+  plain cut.
+- *Orbit:* the yaw sweeps one way across the shot while tilt and roll drift with it ([camera-orbit](camera-orbit.md)).
 
-**Pairs with.** [depth-of-field](depth-of-field.md), [focus-follow](focus-follow.md),
+**Pairs with.** [depth-of-field](depth-of-field.md), [camera-orbit](camera-orbit.md), [travel-through](travel-through.md),
 [prompt-type-send](prompt-type-send.md), [macro-detail](macro-detail.md), [window-chrome](window-chrome.md).
 
 **Seen in.** [Introducing Linear Agent @ 0:00-0:29](https://www.youtube.com/watch?v=mRql2VJ99gM&t=0s), [0:36-0:45](https://www.youtube.com/watch?v=mRql2VJ99gM&t=36s) ·

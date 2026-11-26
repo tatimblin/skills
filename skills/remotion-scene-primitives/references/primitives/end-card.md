@@ -2,7 +2,7 @@
 
 ![End card sequence: start, middle, end](img/end-card.webp)
 
-*Guide.* Yellow: the words of each card (feature, availability, wordmark), each resolving out of blur on black. Blue: your mark.
+*Guide.* The launch-film variant. Yellow: the words of each card (feature, availability, wordmark), each resolving out of blur on black. Blue: your mark.
 
 End cards · kit: `assets/EndCard.tsx`
 
@@ -11,7 +11,8 @@ name (or its icon, then icon + name), then an availability line ("Now available"
 wordmark, which holds 3-5 s to the end and cuts to black on the last frame. No scale bounce, no music-video
 flourish. The last 7-10 s of a 30 s film.
 
-**Use when.** Every film. Pick one variant per film.
+**Use when.** Every film ends on one; pick the variant. A teaser or a short ends on *Title over the last shot*
+(below); a launch film on separate cards.
 
 | Parameter | Default | Range and notes |
 |---|---|---|
@@ -41,8 +42,8 @@ const Card: React.FC<{ children: React.ReactNode; last: boolean }> = ({ children
 
 const line: React.CSSProperties = { fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: 56, letterSpacing: '-0.015em', color: '#f2f2f3' };
 
-/** Feature name -> availability -> your lockup. `mark` is your own logo; never another company's. */
-export const EndSequence: React.FC<{ feature: string; availability?: string; mark: React.ReactNode; company: string }> = ({
+/** Feature name -> availability -> your lockup. `mark` is your own logo, if any; never another company's. */
+export const EndSequence: React.FC<{ feature: string; availability?: string; mark?: React.ReactNode; company: string }> = ({
   feature, availability = 'Now available', mark, company,
 }) => {
   const { fps } = useVideoConfig();
@@ -57,7 +58,7 @@ export const EndSequence: React.FC<{ feature: string; availability?: string; mar
       <Series.Sequence durationInFrames={Math.round(4 * fps)} name="lockup">
         <Card last>
           <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-            <div style={{ width: 60, height: 60 }}>{mark}</div>
+            {mark ? <div style={{ width: 60, height: 60 }}>{mark}</div> : null}
             <div style={{ ...line, fontWeight: 600, fontSize: 54, letterSpacing: '-0.02em' }}>{company}</div>
           </div>
         </Card>
@@ -67,7 +68,27 @@ export const EndSequence: React.FC<{ feature: string; availability?: string; mar
 };
 ```
 
-**Variants** (all seen; newest first).
+**Variants** (the first from a built short; the rest seen in launch films, newest first).
+- *Title over the last shot (teasers):* the last shot doesn't stop: every window keeps its own trajectory and only
+  fades to black and softens (blur 0 → 10 px) while the name resolves out of blur over it. The tagline goes on its
+  own line, smaller and grey. 3-4 s in all. No mark unless the brand needs one. Nothing lifts, settles, tilts
+  back or turns upward at the end.
+
+  ```tsx
+  // over the running shot; `s` is seconds since the end began, `shot` the last shot, still moving
+  const name = interpolate(s, [0.3, 1.3], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  const tag = interpolate(s, [1.8, 2.4], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  const fade = interpolate(s, [0, 3.0], [0, 1], { ...clamp, easing: Easing.in(Easing.quad) });
+  const out = interpolate(s, [3.4, 4.0], [1, 0], clamp);
+  <AbsoluteFill style={{ background: '#000' }}>
+    <AbsoluteFill style={{ opacity: 1 - fade, filter: `blur(${fade * 10}px)` }}>{shot}</AbsoluteFill>
+    <AbsoluteFill style={{ opacity: out, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+      <div style={{ ...line, fontWeight: 600, opacity: name, filter: `blur(${(1 - name) * 14}px)` }}>{product}</div>
+      <div style={{ ...line, fontSize: 40, color: '#8a8f98', marginTop: 14, opacity: tag, filter: `blur(${(1 - tag) * 8}px)` }}>{tagline}</div>
+    </AbsoluteFill>
+  </AbsoluteFill>
+  ```
+  The fade is the only thing that changes about the shot: its camera and its windows run on exactly as before.
 - *Name → availability → lockup:* the 2025-H2 to 2026 standard.
 - *Glyph → glyph + name → availability → lockup:* named features with their own icon; a diagram film can
   collapse its diagram into the glyph first (scale to 0.1 with growing blur, cross to the icon drawn with
@@ -81,7 +102,7 @@ export const EndSequence: React.FC<{ feature: string; availability?: string; mar
 - *Brand reset:* a stylised teaser hard-cuts to the clean lockup.
 - *Lockup only:* after a hard cut or blur-in, for very short films.
 
-**Pairs with.** [blur-through](blur-through.md), [title-card](title-card.md), [partner-lockup](partner-lockup.md).
+**Pairs with.** [paper-stack](paper-stack.md), [arc-in](arc-in.md), [blur-through](blur-through.md), [title-card](title-card.md), [partner-lockup](partner-lockup.md).
 
 **Seen in.** [Trigger Linear Loops from GitHub @ 0:21-0:30](https://www.youtube.com/watch?v=pFrfBKiMCXQ&t=21s) ·
 [Loops in Linear @ 0:27-0:41](https://www.youtube.com/watch?v=_gBF27M7NHI&t=27s) (glyph) ·

@@ -2,19 +2,21 @@
 
 ![Lift to tagline: start, middle, end](img/lift-to-tagline.webp)
 
-*Guide.* Red: the hero, tilting back and accelerating up and away. Yellow: the tagline fading in beneath.
+*Guide.* Red: the hero, tilting back and carrying on up and away at a steady speed. Yellow: the tagline fading in beneath.
 
 Transitions
 
-**Looks like.** The last product object settles almost face-on, then tilts back and accelerates up out of the top
-of the frame while a two-line tagline fades in below it. The motion never stops between the product section and
+**Looks like.** The last product object, almost face-on, tilts back and carries on up out of the top of the frame
+at the speed it already had while a two-line tagline fades in below it. The motion never stops between the product section and
 the end card; there is no cut.
 
-**Use when.** The bridge from the demo to the end card in a cut-free film.
+**Use when.** Only when a lift is the point. In a teaser the windows should keep their trajectories into the end:
+don't settle, tilt back or lift them; see [end-card](end-card.md), *Title over the last shot*. Otherwise, the
+bridge from the demo to the end card in a cut-free film.
 
 | Parameter | Default | Range and notes |
 |---|---|---|
-| lift | 2 s, translateY 0 → -60% of height, `Easing.in(Easing.quad)` | it accelerates away |
+| lift | 2 s, translateY 0 → -60% of height, linear | the object's existing velocity carried on: no acceleration from rest, no settle before it |
 | tilt back | rotateX 5° → 20° | |
 | hero fade | opacity 1 → 0 from 0.7 s to 2 s | |
 | tagline | opacity 0 → 1 over 0.6 s starting 0.5 s in, rise 8 px | holds ~2 s after the lift |
@@ -26,10 +28,11 @@ import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } fr
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
+/** The hero lifts at one speed (it was already moving: match the speed it had in the shot before). */
 export const LiftToTagline: React.FC<{ hero: React.ReactNode; tagline: [string, string] }> = ({ hero, tagline }) => {
   const frame = useCurrentFrame();
   const { fps, height } = useVideoConfig();
-  const lift = interpolate(frame, [0, 2 * fps], [0, 1], { ...clamp, easing: Easing.in(Easing.quad) });
+  const lift = frame / (2 * fps); // linear and unclamped: it keeps going until it leaves the frame
   const heroOpacity = interpolate(frame, [0.7 * fps, 2 * fps], [1, 0], clamp);
   const tag = interpolate(frame, [0.5 * fps, 1.1 * fps], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
   return (

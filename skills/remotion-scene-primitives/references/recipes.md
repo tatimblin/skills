@@ -23,6 +23,9 @@ Depth language: tilted, one browser window lying back on black as a slab, a focu
 | 22.6-24.4 | "Now available" | [end-card](primitives/end-card.md) |
 | 24.4-30.0 | Mark + wordmark, held, cut to black | end-card lockup |
 
+This is a launch-film cut: a payoff per beat, a hard cut and a new angle per beat. For a teaser, drop half the rows
+to glimpses, let one move carry several beats, and end on the name over the last shot (see film 3).
+
 Sound: an [ambient bed](primitives/ambient-bed.md) rising with the fade-up and falling to silence under the lockup,
 key clicks on the typed request only, a soft click on the cursor's press; the cuts and cards stay silent.
 
@@ -55,25 +58,28 @@ abstract, white hairlines and mono caps on black.
 | 33-35 | "Now available" | end-card |
 | 35-40 | Lockup | end-card |
 
-## 3. The 9:16 short, adapted from film 1, 18 s
+## 3. A 9:16 teaser, 34 s (tilted, two windows)
 
-Same captures and components, re-framed at 1080 × 1920. The spine stays (ask → result → end card); the second
-chapter goes.
+Composed for the tall frame, not cropped from film 1. The story: one person starts something in a window, a second
+window joins, and both get to work. Few cuts, one move per shot, each on its own clock; the beats happen inside
+the frame while the camera keeps going. Every window is cropped to the rows and columns in play, page-like.
 
-| Time | Beat | What changes from 16:9 |
+| Time | What happens in the frame | The move, and the primitives |
 |---|---|---|
-| 0-0.8 | Fade up on the tilted window | The plane overflows the tall frame; aim the camera so the input sits at 38% of height, not 50% |
-| 0.6-4.5 | The request types | Same schedule; camera travels **down** the window (target y 130 → 360) instead of across |
-| 1.4-4.5 | Headline under the plane, word by word | [word-reveal](primitives/word-reveal.md) rise style, 7.5% of width, at 72% of height (inside the safe zone) |
-| 4.5-9.0 | The result streams in, the band on the newest row | [focus-follow](primitives/focus-follow.md), anchor 45%, one cut only |
-| 9.0-11.5 | Macro on the proving row | macro-detail, zoom tuned so the row spans 80% of width |
-| 11.5-12.2 | Dim to black | blur-through |
-| 12.2-14.0 | "Now available" | end-card, line at 7% of width |
-| 14.0-18.0 | Lockup at 38% of width, held | end-card |
+| 0-5 | Already moving on frame 0: the camera circles the first window from its header down to the input as the command types (the first keys land while the input is still coming into view) | One [orbit](primitives/camera-orbit.md), yaw +18° → -20°, linear; the band on the typed line, angled with the plane ([depth-of-field](primitives/depth-of-field.md)); one rack, to the reply |
+| 5-11 | The first window's reply; the second window arrives over it, already doing something as it lands | One pull-back, linear; the second window on its own [arc-in](primitives/arc-in.md) ([paper-stack](primitives/paper-stack.md)), the first dimming and softening beneath |
+| 11-17 | Hard cut: the camera is already sliding up the first window; the next prompt types as it passes | One `steady()` move, carried at the same speed across the next cut ([travel-through](primitives/travel-through.md)) |
+| 17-30 | One shot, no cut: two same-size cropped sheets, the front covering most of the back; the result arrives on one, the other answers | Each sheet on its own drift ([paper-stack](primitives/paper-stack.md)); the camera's own slow push and yaw; the band moves once, to the payoff |
+| 30-34 | The name over the still-moving windows as they fade and soften; the tagline on its own line | [end-card](primitives/end-card.md), *Title over the last shot*; no mark unless the brand needs one |
 
-For a mobile app the vertical frame is native: shoot [phone-macro](primitives/phone-macro.md) and skip the
-re-aiming. Keep all text out of the top 12%, bottom 20% and right 12%. Render both masters from one `Root.tsx`,
-one `<Composition>` each, sharing scene components and passing the frame size through `useVideoConfig()`.
+Waiting time is trimmed, not held: idle before keys, the wait after Enter, model time (sped behind a soft blur
+with an honest marker, or cut). Most strings pass as glimpses; only the reply in 0-5 and the payoff in 17-30 must
+read. No headline over the product: the windows are the film.
+
+Keep all text out of the top 12%, bottom 20% and right 12%. For a mobile app the vertical frame is native: shoot
+[phone-macro](primitives/phone-macro.md) and travel down the screen. Render both masters from one `Root.tsx`, one
+`<Composition>` each, sharing scene components and passing the frame size through `useVideoConfig()`; give the
+vertical one its own shots, not film 1's re-aimed.
 
 ## Composition skeleton
 

@@ -11,7 +11,9 @@ content glides up so it lands in the focus band while older rows go soft, dim an
 "what just happened" with no cursor. A whole film can be one take of this.
 
 **Use when.** Activity and progress feeds: an order's steps (placed → packed → shipped → delivered), a build
-pipeline, an agent's actions (delegated → PR opened → merged), notifications.
+pipeline, an agent's actions (delegated → PR opened → merged), notifications. Use it for a feed that is the whole
+point of the shot. In a teaser, prefer a band that holds while rows arrive inside it
+([depth-of-field](depth-of-field.md)); a rack per row turns every row into a highlight.
 
 | Parameter | Default | Range and notes |
 |---|---|---|

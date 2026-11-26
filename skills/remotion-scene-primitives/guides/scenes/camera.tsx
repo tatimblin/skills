@@ -1,13 +1,17 @@
 import React from 'react';
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { DepthOfField } from '../../assets/DepthOfField';
-import { TiltedPlane } from '../../assets/TiltedPlane';
+import { lerp } from '../../assets/path';
+import { TiltedPlane, bandAlong, poseAt, type Pose } from '../../assets/TiltedPlane';
 import { EASE, clamp } from '../../assets/tokens';
+import { ArcIn } from '../../snippets/arc-in';
+import { OrbitShot } from '../../snippets/camera-orbit';
 import { CardCascade } from '../../snippets/card-cascade';
 import { DepthStack } from '../../snippets/depth-stack';
 import type { CamKey } from '../../snippets/push-pull';
 import { AppWindow, Bar, Box, Field, Lines, Row } from '../Placeholder';
-import { G, PANEL } from '../tokens';
+import { PaperStack } from '../../snippets/paper-stack';
+import { G, PANEL, VPANEL } from '../tokens';
 
 /** The main area of a generic app: a header, one blue card (the subject), then rows; `marker` makes one row red. */
 const AppBody: React.FC<{ w: number; marker?: boolean }> = ({ w, marker }) => (
@@ -38,32 +42,48 @@ export const TiltedPlaneGuide: React.FC = () => (
 const ROW_H = 110;
 const ROW_GAP = 24;
 const ROW_TOP = 100;
-const rowCentre = (i: number) => ((ROW_TOP + ROW_H / 2 + i * (ROW_H + ROW_GAP)) / 1080) * 100;
+const ROW_LEFT = 190;
+/** A row's centre on the sheet, px. */
+const rowAt = (i: number): [number, number] => [ROW_LEFT + 660, ROW_TOP + ROW_H / 2 + i * (ROW_H + ROW_GAP)];
 
+/** A sheet of rows rolled and tilted in 3D; the band lies along its rows and racks once, from row 1 to row 5. */
 export const DepthOfFieldGuide: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const at = interpolate(frame, [0.6 * fps, 1.4 * fps], [rowCentre(1), rowCentre(5)], { ...clamp, easing: EASE.inOut });
-  const band = 14;
-  const edge = (y: number) => (
-    <>
-      <div style={{ position: 'absolute', left: 70, width: 120, top: `${y}%`, height: 14, marginTop: -7, background: G.red }} />
-      <div style={{ position: 'absolute', right: 70, width: 120, top: `${y}%`, height: 14, marginTop: -7, background: G.red }} />
-    </>
-  );
+  const cam = { from: { x: 850, y: 560, zoom: 0.8, tilt: 30, turn: -16, yaw: -8 }, to: { x: 880, y: 590, zoom: 0.84, tilt: 28, turn: -18, yaw: -6 } };
+  const pose: Pose = poseAt(cam, frame / fps, fps, 2);
+  const k = interpolate(frame, [0.6 * fps, 1.4 * fps], [0, 1], { ...clamp, easing: EASE.inOut });
+  const [r1, r5] = [rowAt(1), rowAt(5)];
+  const frameSize = { width: PANEL.w, height: PANEL.h };
+  const focus = bandAlong(pose, [lerp(k, r1[0], r5[0]), lerp(k, r1[1], r5[1])], frameSize);
+  const band = 12;
+  // red ticks on the band's two edges, near the frame's left and right, lying at the band's angle
+  const th = (focus.angle * Math.PI) / 180;
+  const [ux, uy] = [Math.cos(th), Math.sin(th)];
+  const [nx, ny] = [-uy, ux];
+  const [cx, cy] = [(focus.cx / 100) * PANEL.w, (focus.at / 100) * PANEL.h];
+  const off = (band / 2 / 100) * PANEL.h;
+  const tick = (side: number, x: number) => {
+    const t = (x - cx) / ux;
+    return (
+      <div
+        key={`${side}${x}`}
+        style={{ position: 'absolute', left: cx + ux * t + nx * off * side - 60, top: cy + uy * t + ny * off * side - 7, width: 120, height: 14, background: G.red, rotate: `${focus.angle}deg` }}
+      />
+    );
+  };
   return (
     <AbsoluteFill style={{ background: G.black }}>
-      <DepthOfField at={at} band={band} feather={8} blur={12} vignette={false}>
-        <AbsoluteFill style={{ background: G.black }}>
-          <div style={{ position: 'absolute', left: 300, top: ROW_TOP, display: 'flex', flexDirection: 'column', gap: ROW_GAP }}>
+      <DepthOfField {...focus} band={band} feather={8} blur={12} vignette={false} size={frameSize}>
+        <TiltedPlane width={1700} height={1100} from={pose}>
+          <div style={{ position: 'absolute', left: ROW_LEFT, top: ROW_TOP, display: 'flex', flexDirection: 'column', gap: ROW_GAP }}>
             {Array.from({ length: 7 }, (_, i) => (
               <Row key={i} w={1320} h={ROW_H} fill={i === 5 ? G.blue : G.chrome2} widths={[380 + ((i * 173) % 400), 160]} />
             ))}
           </div>
-        </AbsoluteFill>
+        </TiltedPlane>
       </DepthOfField>
-      {edge(at - band / 2)}
-      {edge(at + band / 2)}
+      {[-1, 1].flatMap((side) => [tick(side, 260), tick(side, 1660)])}
     </AbsoluteFill>
   );
 };
@@ -173,3 +193,57 @@ export const CardCascadeGuide: React.FC = () => (
   />
 );
 
+
+/** The orbit: the yaw passes from + to - at one speed, the look point drifting from the header to the rows. */
+export const CameraOrbitGuide: React.FC = () => (
+  <OrbitShot
+    width={1700}
+    height={1100}
+    look={[[620, 360], [980, 640]]}
+    yaw={[26, -26]}
+    tilt={[20, 30]}
+    turn={[-8, -16]}
+    zoom={[0.6, 0.66]}
+  >
+    <AppWindow width={1700} height={1100}>
+      <AppBody w={1200} marker />
+    </AppWindow>
+  </OrbitShot>
+);
+
+const Sheet: React.FC<{ fill: string; card?: boolean; w?: number; h?: number }> = ({ fill, card, w = 900, h = 600 }) => (
+  <Box w={w} h={h} color={fill} r={28} pad={60}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 40 }}>
+      <Lines widths={[w * 0.35, w * 0.55]} h={30} gap={30} />
+      {card ? (
+        <Box w={w * 0.62} h={h * 0.34} color={G.blue} pad={40}>
+          <Lines widths={[w * 0.3, w * 0.42]} h={26} gap={26} />
+        </Box>
+      ) : (
+        <Lines widths={[w * 0.5, w * 0.3, w * 0.45]} h={30} gap={30} />
+      )}
+    </div>
+  </Box>
+);
+
+/** A red window swings in on one arc over the grey one, its blue card landing, and keeps creeping. */
+export const ArcInGuide: React.FC = () => (
+  <ArcIn back={<Sheet fill={G.chrome2} />} front={<Sheet fill={G.red} card />} w={900} h={600} start={62} radius={1300} tau={0.55} offset={[150, 150]} view={{ tilt: 20, turn: -8, zoom: 0.78 }} />
+);
+
+/** 9:16: the blue sheet arrives from close and above over the red one; each drifts its own way. */
+export const PaperStackGuide: React.FC = () => (
+  <AbsoluteFill style={{ width: VPANEL.w, height: VPANEL.h }}>
+    <PaperStack
+      w={720}
+      h={980}
+      tilt={22}
+      turn={-8}
+      zoom={0.95}
+      sheets={[
+        { content: <Sheet fill={G.red} w={720} h={980} />, at: { x: -70, y: -170 }, drift: { y: -18, z: -30, rz: -0.8 }, dim: 0.35, soft: 1.5 },
+        { content: <Sheet fill={G.blue} w={720} h={980} />, at: { x: 90, y: 150, z: 30, rz: 3 }, drift: { x: 14, rz: 0.9, ry: -2.5 }, enter: { y: -700, z: 500, rz: -8, tau: 0.8 } },
+      ]}
+    />
+  </AbsoluteFill>
+);

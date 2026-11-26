@@ -63,13 +63,14 @@ and list them after the main family in the stack.
 
 | Move | Values | Curve |
 |---|---|---|
-| Camera drift (inside every shot) | 3-8% of frame per second; push scale 1.00 → 1.08 per shot | linear or `bezier(0.45, 0, 0.2, 1)` |
+| Camera drift (inside every shot) | 3-8% of frame per second; push scale 1.00 → 1.08 per shot | linear, or a spline through keys (`glide()`, `assets/path.ts`); never from rest at a shot's start |
 | Reveal (rows, cards, titles) | opacity 0 → 1, blur 6-12 → 0 px, rise 6-12 px, 0.3-0.6 s | `bezier(0.16, 1, 0.3, 1)` or spring `{damping: 200}` |
-| Pull-back / reveal | 1-2 s, scale 2.5 → 1 or zoom 1.6 → 0.7 | `bezier(0.65, 0, 0.35, 1)` |
+| Pull-back / reveal | 1-2 s, scale 2.5 → 1 or zoom 1.6 → 0.7 | as a shot's one move: linear or `glide()`, already moving at the cut; `bezier(0.65, 0, 0.35, 1)` only when the pull-back is the beat |
 | Rack focus | 0.6-1 s between band centres | `bezier(0.65, 0, 0.35, 1)` |
 | Whip | 0.3-1 s, blur peaking at 14 px mid-move | `Easing.inOut(Easing.exp)` |
 | Pop (mobile glass, status icon) | scale 0.6 → 1.05 → 1 | spring `{damping: 12, stiffness: 180}` |
-| Lift away | translateY -60% H, accelerating | `Easing.in(Easing.quad)` |
+| Lift away | translateY -60% H, only when the lift is the point | linear: the object's existing speed carried on, never accelerating from rest |
+| Arrival (a window sliding or swinging in) | 95% of the way at 3τ, then still creeping | `1 - exp(-(s - s0) / τ)` (`approach()`); never an ease-out that stops dead |
 | Typing | 12-20 chars/s, caret solid while typing, 1 Hz blink idle | seeded jitter |
 | Stagger | rows 0.12-0.25 s; words 0.12 s; blocks 0.8-1.2 s; events 0.7-1.5 s; replies ≈3 s | |
 
@@ -77,8 +78,9 @@ No bounce on titles, cards or lockups. Overshoot is reserved for physical things
 status icons).
 
 **3D angles.** UI sheet: rotateX 15-35°, rotateY ±10-20°, rotateZ -3 to -20°. Lying flat (a window, a
-document): rotateX 50-58°, rotateZ about -30°. Floor or dial: rotateX 60-70°. Perspective 900-2200 px. Mirror the
-signs from one shot to the next so cuts read as a second camera.
+document): rotateX 50-58°, rotateZ about -30°. Floor or dial: rotateX 60-70°. Perspective 900-2200 px. If you cut between two
+views of one window, a mirrored angle reads as a second camera; prefer moving past it to the next subject
+([travel-through](primitives/travel-through.md)), or a plain cut.
 
 **Panels are slabs, not paper.** A window, card or phone in 3D has a visible edge, 8 px whatever its size (`'md'`): a
 bright bevel line right behind the face, then a muted body darkening from about 20% to 8% grey toward the back.
@@ -90,10 +92,16 @@ When a card turns toward the camera, that lit rim is what makes it an object. Bu
 
 - **Length.** 2026 films run 17-40 s (median ≈30); 2025 feature films ran 43-67 s; long documentary films
   intercut live action with UI inserts and are another genre.
-- **Beats.** 2-4 s each; the typed prompt up to 7 s; text cards 1.5-2 s; the lockup 3-5 s.
-- **Cuts.** Hard, on action, every 2-4 s inside a demo, each changing crop and angle. Blur or fade only into and
-  out of black. A cut-free film (one take with a focus band, or a card cascade) is equally current.
-- **Proportions.** About two thirds product, one third end sequence (7-10 s of a 30 s film).
+- **Beats.** 2-4 s of action each, and one shot can carry several; the typed prompt up to 7 s; text cards 1.5-2 s; the lockup 3-5 s.
+- **Cuts.** A shot lasts as long as its action. Cut-free stretches (one take with a focus band, a cascade, a
+  stack) are as current as hard cuts. When you cut, cut hard, or travel through space to the next subject
+  ([travel-through](primitives/travel-through.md)); a new crop and angle on each cut is the 16:9 house habit, not
+  a requirement. Blur or fade only into and out of black.
+- **Length.** Shorter is better. After the first full cut, trim every wait that isn't a payoff (idle before keys,
+  the wait after Enter, the gap before a card, a hold after a beat lands); a built short lost a quarter of its
+  length this way and nothing else.
+- **Proportions.** A launch film is about two thirds product, one third end sequence (7-10 s of a 30 s film); a
+  short spends 90% on product, ending on the name over the last shot.
 - **Sound** (not observable in the storyboards; practice from a built short). A low recorded bed that rises with
   the picture and falls away under the end card ([ambient-bed](primitives/ambient-bed.md)), and a key click per
   character a person types, frame-exact, from the same frame array as the picture. Nothing for things the screen
@@ -101,7 +109,13 @@ When a card turns toward the camera, that lit rim is what makes it an object. Bu
 
 ## End cards
 
-All centred on pure black, each its own card, each resolving out of a 12 px blur over 0.6-0.8 s:
+**Teasers and shorts: the title over the last shot.** The last shot doesn't stop: every window keeps its own
+trajectory and only fades to black and softens (blur 0 → 10 px) while the name resolves out of blur over it. The
+tagline goes on its own line, smaller and grey. 3-4 s in all; no mark unless the brand needs one
+([end-card](primitives/end-card.md)).
+
+**Launch films: separate cards.** All centred on pure black, each its own card, each resolving out of a 12 px blur
+over 0.6-0.8 s:
 
 1. *(optional)* the feature's glyph, then glyph + name
 2. the feature name, or a benefit tagline, or `NAME█` typed in mono caps

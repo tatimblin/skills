@@ -19,7 +19,7 @@ walkthroughs, or any time the viewer needs both the detail and where it lives.
 | push | 0.5 s, `bezier(0.16, 1, 0.3, 1)` | ease-out into the detail |
 | pull-back | 1-1.5 s, `bezier(0.65, 0, 0.35, 1)` | ease-in-out; works as a reveal |
 | zoom | 1 ↔ 2.5 | macro up to 3-4 |
-| hold between moves | 1-2 s | keep a slight 1-2% drift during holds |
+| hold between moves | 1-2 s | keep a slight 1-2% drift during holds; a hold only for a payoff |
 
 ```tsx
 import React from 'react';
@@ -58,6 +58,12 @@ export const Camera2D: React.FC<{ keys: CamKey[]; children: React.ReactNode }> =
 Usage: `keys={[{t: 0, x: 960, y: 540, zoom: 1}, {t: 0.5, x: 700, y: 820, zoom: 2.4}, {t: 3, x: 720, y: 760,
 zoom: 2.5}, {t: 4.2, x: 960, y: 540, zoom: 1}]}`. Times must strictly increase. Render the UI at 2× its
 natural size and zoom less if text goes soft at high zoom.
+
+**Every key is a stop.** `interpolate` with one easing over several keys eases each segment, so this camera
+comes to rest at every key: right for push → hold → pull, the 2025 face-on look inside a third-party app, and
+wrong for a teaser, where the camera should never park. For a path through keys, use `glidePt(s, keys)` and
+`spline(s, keys)` from `assets/path.ts` for x, y and zoom: a monotone curve with continuous speed through every
+key.
 
 **Variations.**
 - *Window on black, bookends:* the whole window small and offset (scale 0.6) on black with a diagonal light

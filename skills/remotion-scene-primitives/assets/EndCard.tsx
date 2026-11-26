@@ -71,13 +71,16 @@ export const Line: React.FC<{ children: React.ReactNode; tone?: 'text' | 'muted'
   );
 };
 
-/** Your mark + wordmark, side by side. Pass your own SVG mark; never another company's. */
-export const Lockup: React.FC<{ mark: React.ReactNode; name: string }> = ({ mark, name }) => {
+/**
+ * Your wordmark, with your mark beside it when the brand needs one (a teaser often ends on the name alone). Pass
+ * your own SVG mark; never another company's.
+ */
+export const Lockup: React.FC<{ mark?: React.ReactNode; name: string }> = ({ mark, name }) => {
   const { height, width } = useVideoConfig();
   const size = Math.min(width, height) * TYPE.wordmark;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: size * 0.45 }}>
-      <div style={{ width: size * 1.1, height: size * 1.1 }}>{mark}</div>
+      {mark ? <div style={{ width: size * 1.1, height: size * 1.1 }}>{mark}</div> : null}
       <div style={{ fontFamily: FONT.sans, fontWeight: 600, fontSize: size, letterSpacing: '-0.02em', color: INK.text }}>
         {name}
       </div>

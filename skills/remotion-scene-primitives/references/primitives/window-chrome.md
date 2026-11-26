@@ -103,6 +103,22 @@ sweep and the slab; `BrowserChrome` has the same options. Size a terminal window
   ([push-pull](push-pull.md)).
 - *Lying flat:* the window on a [tilted plane](tilted-plane.md) at about 55° tilt and -30° turn, camera close,
   with a [focus band](depth-of-field.md): the slab edge reads along the near side.
+- *Crop to the action (vertical formats):* an `overflow: hidden` viewport over the screen, the chrome sized to the
+  crop: `width = cols × cell + 2 × 8 × pt`, `height = rows × line + bar + 2 × 6 × pt` for the cropped `rows` and
+  `cols`, the content offset by `-top × line`. Lines start at column 0, so crop columns from the right. Give stacked
+  windows the same crop. A crop, never a rewrap: the text stays exactly where the program put it. In 9:16 aim for
+  a page, about 1:1.2 to 1:1.6; a 120-column window shrunk to fit the width reads as a strip of tiny text.
+
+  ```tsx
+  type Crop = { top: number; rows: number; cols: number };
+  const cropW = (c: Crop) => c.cols * cell + 2 * 8 * pt;
+  const cropH = (c: Crop) => c.rows * line + bar + 2 * 6 * pt; // bar: the title bar's height in px
+  <WindowChrome width={cropW(c)} height={cropH(c)} surface={bg}>
+    <div style={{ position: 'relative', width: c.cols * cell, height: c.rows * line, overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', left: 0, top: -c.top * line }}>{screen}</div>
+    </div>
+  </WindowChrome>
+  ```
 - *No chrome:* crop inside the content and let the UI fill the frame; the 2026 default once the viewer knows where
   they are.
 - *Glow behind:* a blurred radial of the product's accent at `translateZ(-60px)` behind the window, swelling as
