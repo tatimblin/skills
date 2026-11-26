@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { asset } from './ts-assets.mjs';
 
 const { parseTake, frameAt, frameText } = await asset('capture.ts');
-const { resolveEdit, resolveAnchor, sourceTime, outputFrame, segmentAt, findRow } = await asset('edl.ts');
+const { resolveEdit, resolveAnchor, sourceTime, outputFrame, segmentAt, findRow, anchorFrame } = await asset('edl.ts');
 const { keystrokes } = await asset('keystrokes.ts');
 
 // a synthetic take: a prompt typed at 1.0-1.4 s, a program "thinking" 2-12 s, its answer at 12 s
@@ -90,6 +90,43 @@ test('keystrokes map logged keys through the edit for KeyClicks', () => {
   assert.equal(k.text, 'hi\nj');
   assert.deepEqual(k.at.slice(0, 3), [3, 9, 15]);
   assert.equal(k.at[3], 33 + 30 + 30 + 9);
+  assert.deepEqual(k.dropped, []);
+  assert.deepEqual(k.warnings, []);
+});
+
+test('keystrokes report keys cut between segments, one warning per run', () => {
+  // the edit cuts 1.15-2.0 s, where 'i' and Enter were pressed; keys before the first segment stay quiet
+  const cut = resolveEdit(take, { segments: [
+    { id: 'a', from: 'type+150ms', to: 'type+250ms' },
+    { id: 'b', from: 'think', to: 'end' },
+  ] }, fps);
+  const k = keystrokes(take, 'a', cut, fps, { warn: false });
+  assert.deepEqual(k.keys, ['Escape'], 'h is before the edit, i and Enter are cut');
+  assert.deepEqual(k.dropped.map((d) => d.key), ['i', 'Enter']);
+  assert.equal(k.warnings.length, 1);
+  assert.match(k.warnings[0], /2 keys of a at 1\.20–1\.40 s \(i Enter\)/);
+});
+
+test('anchorFrame: plays, holds, segment ends, and warns for cut or missing anchors', () => {
+  const w = [];
+  assert.equal(anchorFrame(take, edit, 'think', fps, w), 33);
+  assert.equal(anchorFrame(take, edit, { after: 'think', session: 'a', text: 'hello' }, fps, w), 63, 'a hold');
+  assert.equal(anchorFrame(take, edit, 'end', fps, w), edit.frames, "the last segment's to");
+  assert.deepEqual(w, []);
+  const prev = console.warn;
+  const logged = [];
+  console.warn = (m) => logged.push(m);
+  try {
+    assert.equal(anchorFrame(take, edit, 'think+10.2s', fps, w), null, 'between the hold and the tail: cut');
+    assert.equal(anchorFrame(take, edit, 'think+10.2s', fps, w), null);
+    assert.equal(anchorFrame(take, edit, 'nope', fps, w), null);
+  } finally {
+    console.warn = prev;
+  }
+  assert.equal(w.length, 3);
+  assert.match(w[0], /12\.20 s falls in cut time/);
+  assert.match(w[2], /nope: not in take/);
+  assert.equal(logged.length, 2, 'console.warn once per message');
 });
 
 test('findRow finds the row holding text near a segment end', () => {

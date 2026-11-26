@@ -7,11 +7,11 @@ times out (the error prints the pane).
 ## Start it
 
 ```js
-import { ready, slash, quit, BUSY } from '/path/to/remotion-terminal-replay/scripts/claude-code.mjs';
+import { ready, slash, quit, BUSY, decline, waitThrough } from '/path/to/remotion-terminal-replay/scripts/claude-code.mjs';
 
 export const config = {
   record: false,                                   // don't film the start-up
-  sessions: { main: { size: '100x30', cwd, cmd: ['claude'] } },
+  sessions: { main: { size: '144x36', cwd, cmd: ['claude'] } },   // wide enough for the full plan
 };
 export default async (take) => {
   await ready(take, 'main');                       // trust dialog answered, prompt up
@@ -37,6 +37,9 @@ export default async (take) => {
   screen in the error, for a person to deal with once.
 - **Ready.** The prompt caret `❯` plus a footer hint (`? for shortcuts`, `shift+tab`, `… mode on`), and no
   `esc to interrupt`.
+- **Pane size.** Size the pane for the widest state the story reaches, then crop in the composition. Claude Code
+  2.1.332 shows a full plan only at 144 columns or more; below that it says the full plan isn't shown here, and
+  PageDown does nothing. A take at 144×36 can still be cropped to a narrow window for 9:16.
 
 ## Typing into it
 
@@ -46,10 +49,28 @@ export default async (take) => {
 - **`@` and `/` menus** list the person's own files, commands, skills, agents and MCP servers. If that should not
   show, set `claudeCode.menus: true` in scrub.json (rows blanked in place), or type fast past them.
 - **Multi-line text** has to be pasted (`take.paste`): a typed `\n` submits.
+- **Type what might be shown typed.** A pasted line can never be shown as typed later: the `/` and `@` menu states
+  it would pass through were never captured, and rebuilding them would show a screen Claude Code never drew. If a
+  line might be shown typed, type it in the take. Type the command and paste only its argument (a URL, a key): it
+  costs nothing.
+- **Prompts that feed a parser.** When the model's output is read by code (a plan's part headings, a list a hook
+  parses), quote the exact form in the prompt, e.g. `Parts: "## Store (owner: sam)" and "## Route (owner: alex)"`.
+  Loose wording gets loose output, and the take is spent.
 - **Escape** waits 400 ms after the key, so it is never read as the start of an escape sequence.
-- **Permission prompts** ("Do you want to proceed?") are the person's decision: a story never answers allow.
-  Design stories that need no permission (read-only slash commands, `/help`, `/context`), or press `Escape` to
-  decline and film that.
+- **Permission prompts appear in takes.** Any turn that edits a file or runs a command can ask ("Do you want to
+  proceed?", "Do you want to make this edit to …?"), and a session can fall back to asking mid-take. They are the
+  person's decision: a story never answers allow. Design stories that need no permission (read-only slash
+  commands, `/help`, `/context`) where you can, and decline the rest:
+  - `decline(take, name, why)` moves the caret onto *No*, opens the reason field with Tab, types `why` and sends it,
+    so Claude carries on with the reason; with no `why` it presses Escape. It marks `declined-<name>`.
+  - `waitThrough(take, name, re, { why, timeout })` waits for `re` and declines every prompt on the way. Match
+    prompts broadly (`ASKS`, `/Do you want to [^\n?]*\?/`): a regex for "proceed" alone misses the edit prompt and
+    stalls the take.
+- **Cards.** `caretTo(take, name, re)` moves a card's `❯` onto the last row matching `re` with arrow keys, and throws
+  with the screen if no row matches. Anchor `re` to the option's number and words (`/^\s*❯?\s*2\.\s*Yes, and/`):
+  a loose `Yes` can match the wrong row.
+- **Focus.** A focused button or chip is drawn in inverse video. Read it from the ANSI, not the text:
+  `take.tmux('capture-pane', '-e', '-p', '-t', 'main:')` and look for `\x1b[7m` before the label.
 
 ## Waiting on it
 

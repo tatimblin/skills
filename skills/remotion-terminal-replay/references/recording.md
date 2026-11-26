@@ -67,7 +67,8 @@ Meta first, then every line sorted by `t` (ms since `record()`):
 ```
 
 A frame is written only when a pane's text or its cursor changed (a typed space changes only the cursor). `cursor`
-is absent while the program hides the terminal cursor (Claude Code does; it draws its own).
+is absent while the program hides the terminal cursor. Don't assume a program hides it: on Claude Code 2.1.332,
+748 of 763 frames of one pane had a cursor. Count the frames that have one before you build on it.
 
 ## tmux hygiene
 

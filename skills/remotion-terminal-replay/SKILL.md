@@ -28,7 +28,9 @@ SKILL_DIR=/absolute/path/to/remotion-terminal-replay   # the directory containin
 | `scripts/take.mjs` | The recorder: the `Take` API for story scripts and `node take.mjs run story.mjs` |
 | `scripts/rhythm.mjs` | The human typing model: `delays(text, opts)`, `frames(text, start, fps, opts)` |
 | `scripts/scrub.mjs` | Scrub a take into `capture.jsonl.gz`, and `audit` it |
-| `scripts/claude-code.mjs` | `ready`, `slash`, `quit`, `BUSY` for stories that run `claude` |
+| `scripts/claude-code.mjs` | `ready`, `slash`, `quit`, `BUSY`, and the card drivers `caretTo`, `decline`, `waitThrough`, `ASKS`, for stories that run `claude` |
+| `scripts/explore.mjs` | Drive the panes by hand, a line of JS at a time, before writing a story |
+| `scripts/at.mjs` | Print a take's markers, or a pane's numbered rows at a marker or time |
 | `assets/` | Remotion: `TerminalScreen.tsx`, `capture.ts`, `useTake.ts`, `edl.ts`, `keystrokes.ts`, `SpeedBadge.tsx`, `ansi.ts`, `blocks.ts`, `rhythm.ts`, and `fonts/` (the bundled OFL fonts and `fonts.ts`) |
 
 Scripts need node 18+, tmux 3.x and `script(1)`, and nothing from npm. Assets need only `react` and `remotion`,
@@ -53,14 +55,34 @@ and `fonts/` also `@remotion/fonts`.
    };
    ```
 
-2. **Record a take**, as many as you need; keep the best:
+2. **Explore first** when the program has menus, cards or prompts you haven't filmed. A story that sets the panes
+   up and calls `explore(take, { dir })` runs each line you send and writes every pane's text after it:
+   ```js
+   import { explore } from '/path/to/remotion-terminal-replay/scripts/explore.mjs';
+   import { ready } from '/path/to/remotion-terminal-replay/scripts/claude-code.mjs';
+   export const config = { sessions: { main: { size: '144x36', cwd, cmd: ['claude'] } } };
+   export default async (take) => { await ready(take, 'main'); await explore(take, { dir: 'out/explore' }); };
+   ```
+   Once the story reaches `explore()`, send it lines from another shell:
+   ```bash
+   node "$SKILL_DIR"/scripts/take.mjs run stories/explore.mjs --dir out/explore/take &
+   node "$SKILL_DIR"/scripts/explore.mjs send out/explore "await take.keys('main', 'Tab'); await take.sleep(500)"
+   node "$SKILL_DIR"/scripts/explore.mjs send out/explore "snap('menu')"     # menu-main.txt and .ansi
+   node "$SKILL_DIR"/scripts/explore.mjs end out/explore
+   ```
+   Each `send` prints `ok:` or `ERR`, then every pane. In scope: `take`, `cc` (claude-code.mjs), `fs`, `dir`,
+   `snap(label)`. For the price of one model turn it finds the pane size the widest screen needs, the keys a card
+   takes, the prompts that will ask permission and how the model words its output, before a take is spent.
+   The exploration's screens and take are raw (unscrubbed): keep them on the machine.
+
+3. **Record a take**, as many as you need; keep the best:
    ```bash
    node "$SKILL_DIR"/scripts/take.mjs run stories/hello.mjs --dir out/takes/hello
    ```
    For Claude Code, start the pane with `record: false`, call `ready()` and then `take.record()`; see
    [references/claude-code.md](references/claude-code.md).
 
-3. **Scrub and audit** (read [references/privacy.md](references/privacy.md) first). Put take-specific rules in
+4. **Scrub and audit** (read [references/privacy.md](references/privacy.md) first). Put take-specific rules in
    `out/takes/hello/scrub.json`, then:
    ```bash
    node "$SKILL_DIR"/scripts/scrub.mjs out/takes/hello          # -> capture.jsonl.gz; exits 1 on any audit hit
@@ -68,14 +90,22 @@ and `fonts/` also `@remotion/fonts`.
    ```
    Ship only `capture.jsonl.gz`. Never commit the raw `capture.jsonl` or `run.json`.
 
-4. **Install the replay pieces** into the Remotion project:
+5. **Install the replay pieces** into the Remotion project:
    ```bash
    mkdir -p src/replay && cp -R "$SKILL_DIR"/assets/. src/replay/
    ```
 
-5. **Edit and compose.** Write the edit against the take's markers and on-screen text, then draw the frame at each
-   output frame's source time. [references/editing.md](references/editing.md) has the anchor and segment
-   reference, the full composition and the rules for cutting model time honestly.
+6. **Edit and compose.** Write the edit against the take's markers and on-screen text, then draw the frame at each
+   output frame's source time. `at.mjs` shows what a pane held at any moment, for rows, crops and anchors:
+   ```bash
+   node "$SKILL_DIR"/scripts/at.mjs out/takes/hello                    # sessions, markers, length
+   node "$SKILL_DIR"/scripts/at.mjs out/takes/hello sh echoed+500      # sh's rows 500 ms after "echoed"
+   node "$SKILL_DIR"/scripts/at.mjs out/takes/hello sh t=2800 --ansi   # raw ANSI at 2.8 s
+   ```
+   After the first full cut, trim the dead time (idle before keys, waits after Enter, gaps before cards, holds)
+   and keep one camera path per shot on output time, so trims never jump it.
+   [references/editing.md](references/editing.md) has the anchor and segment reference, the full composition, the
+   rules for cutting model time honestly and the trimming pass.
    ```tsx
    const take = useTake('takes/hello/capture.jsonl.gz', { fonts: loadFonts });   // from ./replay/fonts/fonts
    if (!take) return null;
@@ -86,14 +116,19 @@ and `fonts/` also `@remotion/fonts`.
    // <SpeedBadge edit={ed} frame={frame} sourceMs={t} />
    ```
 
-6. **Add the camera and sound** from the sibling skills:
+7. **Add the camera and sound** from the sibling skills:
    - **remotion-scene-primitives**: wrap the screen in `WindowChrome` and tilt it with `TiltedPlane` (+
-     `DepthOfField`); `findRow()` gives a row to aim a push-in at.
+     `DepthOfField`); `findRow()` gives a row to aim a focus band or the camera's look point at, and
+     `anchorFrame()` the output frame of a beat (null and a warning if the edit cut it).
    - **remotion-keyboard-sounds**: `const { at, text } = keystrokes(take, 'sh', ed, fps)` feeds `KeyClicks`
-     directly, so each sound is the real key on its real frame. Keys in model segments stay silent.
+     directly, so each sound is the real key on its real frame. Keys in model segments stay silent; keys pressed in
+     cut time come back in `warnings`, so a visible press never loses its click quietly.
 
-7. **Check**: stills at every beat (`npx remotion still … --frame=N`), `resolved.warnings` empty, the audit clean,
-   then the full render at speed.
+8. **Check** before every full render (they are slow; stills are cheap): `calculateMetadata` throws on any
+   `resolveEdit` or `keystrokes` warning; stills sheets at the times a note names; frame pairs on both sides of
+   every internal cut; a per-frame camera and focus log from a pure frame function; the audit clean. After the
+   render, loudnorm, then `ebur128` and `ffprobe` for the level and length. The recipes are in
+   [references/editing.md](references/editing.md#checking).
 
 ## Fonts
 
@@ -140,5 +175,6 @@ node --test "$SKILL_DIR"/scripts/test/*.test.mjs
 ```
 
 They cover the rhythm model (determinism, every pattern's range, `rhythm.ts` equals `rhythm.mjs`), the edit
-(anchors, `resolveEdit`, `sourceTime`/`outputFrame` round-trip, `keystrokes`), scrub and audit, and the recorder's
-finalise. They load the `.ts` assets directly, so they need node 22.18+ (type stripping).
+(anchors, `resolveEdit`, `sourceTime`/`outputFrame` round-trip, `anchorFrame`, `keystrokes` and its dropped-key
+warnings), scrub and audit, the recorder's finalise, `at.mjs`, and the card drivers. They load the `.ts` assets
+directly, so they need node 22.18+ (type stripping).

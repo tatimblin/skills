@@ -173,6 +173,34 @@ export function outputFrame(edit: ResolvedEdit, t: number, fps: number): { frame
   return null;
 }
 
+const warned = new Set<string>();
+
+/**
+ * The output frame at which anchor `a` plays, for keying a camera or a card to a beat. Null, with a warning, when
+ * the take has no such moment or the edit cut it: never fall back to 0 or a shot's start in silence. A hold's anchor
+ * maps to the hold's first frame; a segment's `to` maps to the frame after its last. Each warning goes into
+ * `warnings` when given, and to console.warn once per message.
+ */
+export function anchorFrame(take: Take, edit: ResolvedEdit, a: Anchor, fps: number, warnings?: string[]): number | null {
+  const say = (w: string): null => {
+    warnings?.push(w);
+    if (!warned.has(w)) {
+      warned.add(w);
+      console.warn('[edl] ' + w);
+    }
+    return null;
+  };
+  const src = resolveAnchor(take, a);
+  if (src == null) return say(`anchor ${describe(a)}: not in take ${take.name}`);
+  const o = outputFrame(edit, src, fps);
+  if (o) return o.frame;
+  const held = edit.segments.find((s) => s.rate === 0 && s.srcStart === src);
+  if (held) return held.outStart;
+  const ends = edit.segments.find((s) => s.rate > 0 && s.srcEnd === src);
+  if (ends) return ends.outStart + ends.outFrames;
+  return say(`anchor ${describe(a)} at ${(src / 1000).toFixed(2)} s falls in cut time; it has no output frame`);
+}
+
 /** The row (0-based) of `session`'s screen holding `text` near the end of a segment, or null: for cameras. */
 export function findRow(take: Take, session: string, seg: { srcStart: number; srcEnd: number }, text: string | string[], times?: number[]): number | null {
   const rows = take.meta.sessions[session]?.rows;

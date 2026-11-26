@@ -6,6 +6,8 @@
  *   await slash(take, 'main', '/help');   // types it (rhythm), Enter, and Enter again if the menu took the first
  *   await take.waitIdle('main', 2, { busy: BUSY });
  *   await quit(take, 'main');             // /exit, then Ctrl-C twice if it is still running
+ *   await caretTo(take, 'main', /Submit/); // move a card's ❯ onto a row by arrows
+ *   await waitThrough(take, 'main', /Done/, { why: 'no need, read the code' });   // declining prompts on the way
  *
  * The pane runs the person's own `claude` with their normal config. Never pass --model from a story.
  */
@@ -17,6 +19,10 @@ export const READY = /(\? for shortcuts|for shortcuts|shift\+tab|mode on|Try ")/
 const TRUST = /trust (?:this|the files in this) folder/i;
 const TRUST_YES = /Yes, I trust (?:this folder|the files)/;
 const CARET = /^\s*❯/;
+/** A tool permission prompt ("Do you want to proceed?", "Do you want to make this edit to x?"). */
+export const ASKS = /Do you want to [^\n?]*\?/;
+/** The row a card's caret is on: a numbered option or Submit. */
+const CARD_CARET = /^\s*❯\s*(\d+\.|Submit)/;
 
 /**
  * Wait until Claude Code shows its prompt. The trust dialog is answered "Yes, I trust this folder" explicitly (the
@@ -73,5 +79,55 @@ export async function quit(take, name, { timeout = 15 } = {}) {
   } catch {
     await take.keys(name, 'C-c', 'C-c', { gap: 300 });
     await take.waitExit(name, { timeout });
+  }
+}
+
+/**
+ * Move a card's caret (❯) onto the last row matching `re`, by arrow keys. Throws, with the screen, when no row
+ * matches or the caret never gets there.
+ */
+export async function caretTo(take, name, re, { gap = 260, tries = 12 } = {}) {
+  for (let i = 0; i < tries; i++) {
+    const rows = take.text(name).split('\n');
+    const cur = rows.findLastIndex((l) => CARD_CARET.test(l));
+    const want = rows.findLastIndex((l) => re.test(l));
+    if (want < 0) throw new Error(`${name}: no row ${re}\n${take.text(name)}`);
+    if (cur === want) return;
+    await take.keys(name, cur < 0 || cur < want ? 'Down' : 'Up', { gap });
+  }
+  throw new Error(`${name}: caret never reached ${re}\n${take.text(name)}`);
+}
+
+/**
+ * Decline a tool permission prompt; never allow it. With `why`, the caret goes onto "No", Tab opens the reason
+ * field, the reason is typed and sent, so Claude carries on with it; without, Escape. Marks `declined-<name>`.
+ */
+export async function decline(take, name, why) {
+  if (why) {
+    await caretTo(take, name, /^\s*❯?\s*\d\.\s*No\b/);
+    await take.keys(name, 'Tab');
+    await take.sleep(500);
+    await take.type(name, why, { thinking: 0 });
+    await take.sleep(300);
+    await take.keys(name, 'Enter');
+  } else {
+    await take.keys(name, 'Escape');
+  }
+  take.mark(`declined-${name}`, 'a tool prompt declined');
+  await take.sleep(1500);
+}
+
+/** Wait for `re` on the pane, declining every permission prompt (ASKS) on the way. */
+export async function waitThrough(take, name, re, { timeout = 300, why = 'no need, work from the code', asks = ASKS } = {}) {
+  const t0 = Date.now();
+  for (;;) {
+    const p = take.text(name);
+    if (re.test(p)) return;
+    if (asks.test(p)) {
+      await decline(take, name, why);
+      continue;
+    }
+    if (Date.now() - t0 > timeout * 1000) throw new Error(`${name}: no ${re} after ${timeout}s\n${p}`);
+    await take.sleep(400);
   }
 }

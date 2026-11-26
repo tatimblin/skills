@@ -13,7 +13,7 @@ export const edit: Edit = { segments: [
   { id: 'ask',    from: 'start', to: 'sent' },                                   // real time
   { id: 'think',  from: 'sent',  to: { after: 'sent', session: 'main', text: '⏺' }, fit: 1.5, model: true },
   { id: 'answer', from: { after: 'sent', session: 'main', text: '⏺' }, to: 'answered+1s' },
-  { id: 'look',   from: 'answered+1s', hold: 1.2 },                              // a still to read it
+  { id: 'look',   from: 'answered+1s', hold: 1.2 },                              // a payoff the viewer must read
 ] };
 ```
 
@@ -26,7 +26,8 @@ export const edit: Edit = { segments: [
 | `model` | Waiting time: a model thinking, a build, a network call. `SpeedBadge` shows over it; `keystrokes()` plays no keys in it |
 | `caption` | Defaults to the caption of the latest marker at `from` |
 
-Extra fields (a camera, a focus pane) ride along: `resolveEdit<S>` keeps your segment type.
+Extra fields (a shot, a focus pane) ride along: `resolveEdit<S>` keeps your segment type. Keep the camera per
+shot, on output time, not per segment (see [Trimming dead time](#trimming-dead-time)).
 
 ## Anchors
 
@@ -41,6 +42,16 @@ Extra fields (a camera, a focus pane) ride along: `resolveEdit<S>` keeps your se
 A segment whose anchor is missing is skipped with an `[edl]` warning in the console and in `resolved.warnings`.
 Check `warnings` is empty before a final render.
 
+To key a camera or a card to a beat, ask for the anchor's output frame:
+
+```ts
+const f = anchorFrame(take, ed, 'approved', fps, warnings);   // null when the take lacks it or the edit cut it
+```
+
+It warns (`[edl] anchor approved at 88.79 s falls in cut time`) and returns null rather than a frame. Never turn
+that null into 0 or the shot's start: a key on a trimmed beat would jump there without a word. Move the segment
+edge, or key the move to another beat.
+
 ## Cutting model time honestly
 
 A real session has long waits. Three honest ways to shorten them, in order of preference:
@@ -48,11 +59,47 @@ A real session has long waits. Three honest ways to shorten them, in order of pr
 1. **Cut** between two segments, with the cut on a still frame (just after a `waitPaint`), so nothing jumps.
 2. **Speed it** (`speed: 8`, or `fit: 1.5`) with `model: true`. The `SpeedBadge` shows the rate and a clock hand
    turning at source speed, so the viewer knows time was compressed.
-3. **Hold** a finished screen (`hold`) to give the viewer time to read it.
+3. **Hold** a finished screen (`hold`) only for a payoff the viewer must read; most strings can pass.
 
 Never alter what the program said: no retyped output, no reordered lines, no edited numbers. If a take says the
 wrong thing, record another take. Speeding typing up is not honest either: keep typing at 1× (the rhythm is the
-point) and compress only waiting.
+point) and compress only waiting. Cutting the middle of a typed line is honest (a cut, not a speed-up), best while
+the line is out of frame or under a move; its keys can keep sounding.
+
+## Trimming dead time
+
+After the first full cut, trim it. Every wait that is not a payoff is dead time:
+
+- idle before the first key;
+- the pause before a paste;
+- the wait after Enter;
+- the gap before a card draws, and a walk through a menu;
+- the moment after a beat lands, and holds.
+
+Cut each to a few frames, on a still frame. A real 49 s cut of a two-person Claude Code teaser ended at 36.5 s this
+way, with nothing lost. Don't add holds to make text readable; let the next shot carry on. Hold only a payoff.
+
+**The camera runs on output time.** Give each shot one camera path keyed to output seconds (not to segments or
+source time), so a trim inside a shot never jumps or restarts the camera. A segment field says which shot or pane a
+stretch belongs to; it is not that stretch's own camera. Group consecutive segments into shots and pass every view
+function seconds into the shot:
+
+```ts
+type Seg = Segment & { shot: string };
+function shots(ed: ResolvedEdit<Seg>) {
+  const out: { shot: string; start: number; end: number }[] = [];
+  for (const s of ed.segments) {
+    const last = out.at(-1);
+    if (last && last.shot === s.shot) last.end = s.outStart + s.outFrames;
+    else out.push({ shot: s.shot, start: s.outStart, end: s.outStart + s.outFrames });
+  }
+  return out;
+}
+```
+
+A trim shortens a shot, so a path spread over the shot's length gets faster, and one on fixed seconds ends sooner.
+Pick one on purpose and look at the speed after each trim. Key a move to a beat with `anchorFrame()` (above), never
+to a guessed frame.
 
 ## The composition
 
@@ -94,13 +141,47 @@ export const Replay: React.FC = () => {
 - **Sound.** `keystrokes()` maps every logged key through the edit, so **remotion-keyboard-sounds**' `KeyClicks`
   plays the real keystrokes on the frames they landed: Enter is `'\n'`, Backspace `'\b'`, a paste one `v`. Keys in
   `model` segments or faster than `maxRate` (2×) stay silent; output streaming onto the screen is never typing.
+  Keys pressed inside the edit whose moment was cut (between two segments, or under a hold) are listed in
+  `dropped` and `warnings` (`[keystrokes] 1 key of main at 88.79 s (Enter) falls in cut time: no sound…`). A key
+  the viewer sees pressed, like Enter on an approval, must not be there: move the segment edge. Keys keep sounding
+  while the typed line is out of frame; every visible key press clicks.
 - **Two panes.** Draw each session with its own `frameAt(take, name, t)`: one clock, so they stay in sync.
 - **Several takes.** Pick the best take per beat, but never splice two takes inside one shot.
 
 ## Checking
 
-- Stills at every beat: `npx remotion still src/index.ts Replay out/beat.png --frame=N`.
-- A frame's replayed text equals the capture: `frameText(take, frame)` is the plain text the screen draws (tabs
-  expanded, rows padded). Compare it with what you expect to read on screen.
-- Key onsets: render with only `KeyClicks` audible and compare `silencedetect` onsets with `at[i] / fps`
+Stills are cheap and full renders are not (a 36 s film with depth of field took 11–16 minutes each). Look at stills
+before every full render.
+
+- **Warnings fail the render.** Throw from `calculateMetadata`, so a missing anchor or a lost key can't render
+  quietly:
+  ```ts
+  export const calculateMetadata: CalculateMetadataFunction<Props> = async () => {
+    const take = await loadTake(staticFile(TAKE));
+    const ed = resolveEdit(take, EDIT, 30);
+    const ks = keystrokes(take, '*', ed, 30, { warn: false });
+    const all = [...ed.warnings, ...ks.warnings];
+    if (all.length) throw new Error(`edit: ${all.join('; ')}`);
+    return { durationInFrames: ed.frames };
+  };
+  ```
+- **Stills sheets at named times.** When a note names a time ("at about 31 s"), answer with stills there; across a
+  reworked span, every 0.5 s. Render them from one bundle with `@remotion/renderer`'s `renderStill` at `scale: 0.5`
+  and tile them with ffmpeg `xstack`. The bundler ignores type errors, so stills can pass while `tsc` fails: run
+  both. For one frame: `npx remotion still src/index.ts Replay out/beat.png --frame=N`.
+- **Edge pairs across every cut.** Render the frames on both sides of each internal segment edge (`outStart - 1` and
+  `outStart`). Within a shot only the screen may change; a camera that jumps is a camera keyed to segments.
+- **A per-frame log from a pure frame function.** Put everything a frame shows (shot, segment, camera, focus) in a
+  pure `frameView(take, ed, frame, fps, width, height)`, then loop it over every frame in `calculateMetadata` or a
+  node script, and summarise each shot as total travel and the spans where focus moves more than 0.25% a frame
+  (racks). "The focus moves too much" becomes a number you can lower.
+- **Text.** `frameText(take, frame)` is the plain text the screen draws (tabs expanded, rows padded). Compare it
+  with what you expect to read on screen. `scripts/at.mjs` prints a pane's numbered rows at a marker or time.
+- **Key onsets.** Render with only `KeyClicks` audible and compare `silencedetect` onsets with `at[i] / fps`
   (remotion-keyboard-sounds' `references/mixing.md`).
+- **Level and length.** Normalise the final mix, then measure it:
+  ```bash
+  ffmpeg -i out/raw.mp4 -c:v copy -af loudnorm=I=-18:TP=-1.5:LRA=11 -ar 48000 out/film.mp4
+  ffmpeg -i out/film.mp4 -af ebur128 -f null - 2>&1 | grep -E '^ +I:'   # about -18 LUFS
+  ffprobe -v error -show_entries format=duration -of csv=p=0 out/film.mp4
+  ```
