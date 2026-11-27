@@ -106,7 +106,7 @@ is absent while the program hides the terminal cursor. Don't assume a program hi
   another tool inherits its variables (`CLAUDE_CODE_*` from a Claude Code session, say); none reach the pane.
 - **The helper client.** tmux may refuse `send-keys` while only read-only clients are attached, so keys go
   through a writable client attached to a tiny `_keys` session (`script -q /dev/null tmux attach`, stdin a pipe
-  that never sends a byte). It needs `script(1)`, present on macOS and Linux.
+  that never sends a byte). It needs `script(1)`. Verified on macOS; on Linux the recorder is untested (util-linux `script` takes its command differently).
 - `remain-on-exit on`, so a program that exits leaves its last screen in the capture.
 
 ## The rhythm model

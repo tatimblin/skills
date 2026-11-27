@@ -2,6 +2,8 @@
 
 ## 2.1.0 (2026-11-27)
 
+- **The recorder is verified on macOS only.** Its first end-to-end run on Linux CI failed at boot (tmux: "server
+  exited unexpectedly"); the end-to-end test now skips off macOS, and `compatibility` says Linux is untested.
 - **Stories get the skill's helpers from `take.mjs run`.** The default export is called as `(take, helpers)` and a
   function `config` as `config(helpers)`, with `helpers = { cc, explore, rhythm, skillDir }`
   (`storyHelpers()`, exported from `take.mjs`). Stories no longer import from a `/path/to/remotion-terminal-replay`

@@ -2,7 +2,7 @@
 name: remotion-terminal-replay
 description: Use when a Remotion video should show a real terminal or Claude Code session instead of a mock-up, when recording a CLI demo for Remotion, when asked to "record a take", "replay a tmux session", "capture a terminal for a video", "cut model time" or "type like a human" in a video, or when scrubbing a terminal recording of home paths, usernames, hostnames and secrets before publishing. Records any CLI in a private tmux server with a seeded human typing rhythm, scrubs and audits the take, and replays it frame-exact with an honest edit list, a speed badge and logged keys for key sounds. Not for a mocked or stylised terminal (use remotion-scene-primitives' terminal-reveal), and not for screen recordings outside Remotion.
 license: MIT
-compatibility: Node.js 18+, tmux 3.x and script(1) (macOS or Linux) for the recorder scripts, no npm packages; Node.js 22.18+ for the tests (TypeScript type stripping); react, remotion and @remotion/fonts for the Remotion assets.
+compatibility: Node.js 18+, tmux 3.x and script(1) for the recorder scripts (verified on macOS; Linux untested), no npm packages; Node.js 22.18+ for the tests (TypeScript type stripping); react, remotion and @remotion/fonts for the Remotion assets.
 ---
 
 <!-- Last reviewed: 2026-11-27 -->

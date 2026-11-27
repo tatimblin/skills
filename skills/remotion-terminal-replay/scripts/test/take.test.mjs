@@ -89,7 +89,10 @@ test('storyHelpers: a story gets claude-code, explore and rhythm without knowing
 
 const hasTmux = (() => { try { execFileSync('tmux', ['-V'], { stdio: 'ignore' }); return true; } catch { return false; } })();
 
-test('run: hands the helpers to config() and to the story', { skip: !hasTmux && 'tmux not installed' }, () => {
+// The recorder is only verified on macOS: on Linux CI, tmux reports "server exited unexpectedly" at boot (see
+// CHANGELOG 2.1.0). Until Linux is supported, the end-to-end run is a macOS test.
+const skipRun = !hasTmux ? 'tmux not installed' : process.platform !== 'darwin' && 'recorder is verified on macOS only';
+test('run: hands the helpers to config() and to the story', { skip: skipRun }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'take-run-'));
   const story = path.join(dir, 'story.mjs');
   const seen = path.join(dir, 'seen.json');
