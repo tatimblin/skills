@@ -13,6 +13,8 @@ import { outputFrame, type ResolvedEdit } from './edl';
 /** tmux key names -> the character KeyClicks picks a key sound by ('\n' return, '\b' backspace). */
 export const KEY_CHAR: Record<string, string> = {
   Enter: '\n', BSpace: '\b', Tab: '\t', BTab: '\t', Space: ' ', '⌘V': 'v',
+  // Named keys get their own recorded key: KeyClicks maps these glyphs to ArrowUp, Escape, Home, ...
+  Up: '↑', Down: '↓', Left: '←', Right: '→', Escape: '⎋', Home: '⇱', End: '⇲', PageUp: '⇞', PageDown: '⇟', DC: '⌦',
 };
 
 export type KeystrokeOptions = {
@@ -20,7 +22,7 @@ export type KeystrokeOptions = {
   maxRate?: number;
   /** Keys inside model segments play no sound (default true). */
   skipModel?: boolean;
-  /** The character for a named key KeyClicks has no sound for (Escape, arrows): default 'j'. */
+  /** The character for a named key KeyClicks has no sound for (function keys, chords): default 'j'. */
   fallback?: string;
   /** Log each warning with console.warn, as resolveEdit does (default true). */
   warn?: boolean;
