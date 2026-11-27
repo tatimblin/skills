@@ -1,7 +1,7 @@
 {
   "name": "remotion-keyboard-sounds",
   "description": "Realistic mechanical keyboard sounds for Remotion videos: real recorded key presses and releases from Mechvibes sound packs, cut into one clip per key and played frame-exact on each typed character with a human typing rhythm, plus licence checks and mixing levels.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": {
     "name": "Tristan Timblin",
     "url": "https://github.com/tatimblin"
