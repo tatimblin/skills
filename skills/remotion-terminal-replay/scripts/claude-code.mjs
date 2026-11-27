@@ -10,7 +10,12 @@
  *   await waitThrough(take, 'main', /Done/, { why: 'no need, read the code' });   // declining prompts on the way
  *
  * The pane runs the person's own `claude` with their normal config. Never pass --model from a story.
+ *
+ * A library, not a command: import it from a story. `node claude-code.mjs --help` prints this (exit 0); any other
+ * invocation prints a one-line usage (exit 2).
  */
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 /** Claude Code is working (a model turn or a tool): the status row says so. */
 export const BUSY = /esc to interrupt/i;
@@ -130,4 +135,15 @@ export async function waitThrough(take, name, re, { timeout = 300, why = 'no nee
     if (Date.now() - t0 > timeout * 1000) throw new Error(`${name}: no ${re} after ${timeout}s\n${p}`);
     await take.sleep(400);
   }
+}
+
+const isMain = process.argv[1] && pathToFileURL(fs.realpathSync(process.argv[1])).href === import.meta.url;
+if (isMain) {
+  if (process.argv.slice(2).some((a) => a === '--help' || a === '-h')) {
+    process.stdout.write(fs.readFileSync(new URL(import.meta.url), 'utf8').split('*/')[0]
+      .replace(/^#!.*\n/, '').replace(/^\/\*\*\n|^ \* ?/gm, '').trimEnd() + '\n');
+    process.exit(0);
+  }
+  process.stderr.write('claude-code.mjs is a library: import { ready, slash, quit, … } from it in a story (--help)\n');
+  process.exit(2);
 }

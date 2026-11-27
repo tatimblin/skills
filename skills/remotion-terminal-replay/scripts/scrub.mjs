@@ -6,7 +6,10 @@
  *       writes <dir>/capture.jsonl.gz with every frame and caption scrubbed (wait lines dropped), then audits it
  *   node scrub.mjs audit <take-dir | file> [--config scrub.json] [--lines]
  *       audits only (a dir: its capture.jsonl.gz, else capture.jsonl); --lines prints every distinct line too
- * Both exit 1 when the audit finds a hit. The config defaults to <dir>/scrub.json when there is one.
+ *   node scrub.mjs --help
+ * Exit codes (both): 0 written / audited clean; 1 the audit found a hit (fix the rules and scrub again);
+ *   2 usage error, an unreadable take or a bad scrub.json.
+ * The config defaults to <dir>/scrub.json when there is one.
  *
  * scrub.json (every field optional):
  *   { "hostname": "devbox",              what this machine's name (and *.local / *.ts.net hosts) become
@@ -289,6 +292,11 @@ function opts(argv) {
 
 const isMain = process.argv[1] && pathToFileURL(fs.realpathSync(process.argv[1])).href === import.meta.url;
 if (isMain) {
+  if (process.argv.slice(2).some((a) => a === '--help' || a === '-h')) {
+    process.stdout.write(fs.readFileSync(new URL(import.meta.url), 'utf8').split('*/')[0]
+      .replace(/^#!.*\n/, '').replace(/^\/\*\*\n|^ \* ?/gm, '').trimEnd() + '\n');
+    process.exit(0);
+  }
   const argv = process.argv.slice(2);
   const run = argv[0] === 'audit' ? auditCmd(opts(argv.slice(1))) : scrubCmd(opts(argv));
   run.then((c) => process.exit(c), (e) => { console.error(`scrub: ${e.message}`); process.exit(2); });

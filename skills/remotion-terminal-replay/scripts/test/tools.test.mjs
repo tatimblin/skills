@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { when, frameAtT, numbered } from '../at.mjs';
 import { caretTo, waitThrough, ASKS } from '../claude-code.mjs';
+import { asset } from './ts-assets.mjs';
 
 const lines = [
   { t: 0, kind: 'meta', sessions: { a: { cols: 10, rows: 2 } } },
@@ -13,12 +14,16 @@ const lines = [
 
 test('at: moments by marker, offset, ms and seconds; the frame at or before', () => {
   assert.equal(when(lines, 'sent'), 900);
-  assert.equal(when(lines, 'sent+80'), 980);
+  assert.equal(when(lines, 'sent+80ms'), 980);
+  assert.equal(when(lines, 'sent+80'), null, 'an offset needs a unit, as in the edit');
   assert.equal(when(lines, 'sent-0.5s'), 400);
   assert.equal(when(lines, 'step-2'), 500, 'a beat with a dash is a beat, not an offset');
   assert.equal(when(lines, 't=1200'), 1200);
   assert.equal(when(lines, '1.5s'), 1500);
   assert.equal(when(lines, 'nope'), null);
+  assert.equal(when(lines, 'start'), 0);
+  assert.equal(when(lines, 'end'), 1000);
+  assert.equal(when(lines, 'end-1s'), 0);
   assert.equal(frameAtT(lines, 'a', 999).t, 100);
   assert.equal(numbered(frameAtT(lines, 'a', 999).ansi), ' 0|$ hi\n 1|ok');
 });
@@ -59,4 +64,13 @@ test('claude-code: caretTo walks the caret; waitThrough declines with a reason, 
   assert.deepEqual(t.s.sent.slice(-5), ['Down', 'Down', 'Tab', 'not now', 'Enter']);
   assert.deepEqual(t.s.marks, ['declined-a']);
   await assert.rejects(caretTo(card(), 'a', /Maybe/), /no row/);
+});
+
+test('at.mjs reads string anchors exactly as edl.ts does', async () => {
+  const { parseTake } = await asset('capture.ts');
+  const { resolveAnchor } = await asset('edl.ts');
+  const take = parseTake(lines.map((o) => JSON.stringify(o)).join('\n'));
+  for (const a of ['sent', 'step-2', 'sent+80ms', 'sent-0.5s', 'start', 'end', 'end-250ms', 'start+1.5s', 'nope', 'sent+80', 'nope+1s']) {
+    assert.equal(when(lines, a), resolveAnchor(take, a), a);
+  }
 });

@@ -3,15 +3,16 @@
  * [from, to) in source time, keyed off the take's markers and screens, each played at a speed (1 = real time),
  * squeezed to fit a number of output seconds, or held as a still. Anything between segments is cut. The resolved
  * edit maps every output frame to a source time (sourceTime), which is what the screens replay, and every source
- * time back to an output frame (outputFrame), which is how logged keys become key sounds (keystrokes.ts).
- * Pure: no Remotion imports.
+ * time back to an output frame (outputFrame), which is how logged keys become key sounds (keystrokes.ts). rowAt
+ * and followRow find a line on a screen, for cameras and focus bands. Pure: no Remotion imports.
  */
-import { frameAt, type Take } from './capture';
+import { frameAt, frameText, type Take } from './capture';
 import { rowText, screenRows, stripAnsi } from './ansi';
 
 /**
  * Where a segment starts or ends:
- *  - "typed"                 the first marker whose beat is "typed"; "start" and "end" are the take's ends
+ *  - "typed"                 the first marker whose beat is "typed"; "start" and "end" are reserved: the take's
+ *                            first and last moment (0 and take.end), never markers (take.mark refuses them)
  *  - "typed+2.5s", "x-800ms" offset from it
  *  - { t: 12000 }            an absolute source time (ms)
  *  - { beat, offset? }       the same as the string form (offset in ms)
@@ -213,4 +214,71 @@ export function findRow(take: Take, session: string, seg: { srcStart: number; sr
     }
   }
   return null;
+}
+
+/** What a row helper looks for: a regex tested on a row's plain text, a substring, or a predicate. */
+export type RowMatch = RegExp | string | ((text: string, row: number) => boolean);
+
+const rowTest = (m: RowMatch): ((text: string, row: number) => boolean) =>
+  typeof m === 'string' ? (s) => s.includes(m) : m instanceof RegExp ? (s) => new RegExp(m.source, m.flags.replace(/[gy]/g, '')).test(s) : m;
+
+/**
+ * The row (0-based) of `session`'s screen at source time `t` whose plain text matches, or null. The first match from
+ * the top, or the last with `{ last: true }` (the newest line of a scrolling log, a prompt at the bottom).
+ */
+export function rowAt(take: Take, session: string, t: number, match: RowMatch, opts: { last?: boolean } = {}): number | null {
+  const f = frameAt(take, session, t);
+  if (!f) return null;
+  const rows = frameText(take, f);
+  const ok = rowTest(match);
+  if (opts.last) {
+    for (let i = rows.length - 1; i >= 0; i--) if (ok(rows[i], i)) return i;
+    return null;
+  }
+  const i = rows.findIndex((s, n) => ok(s, n));
+  return i < 0 ? null : i;
+}
+
+export type FollowRowOptions = {
+  /** Source ms to start following from (the shot's first segment's srcStart). Default 0. */
+  from?: number;
+  /** ms each move to a new row takes. Default 200. */
+  ease?: number;
+  /** Easing over a move, 0..1 -> 0..1. Default ease-in-out cubic. */
+  easing?: (p: number) => number;
+  /** Follow the last matching row instead of the first. */
+  last?: boolean;
+};
+
+const easeInOutCubic = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+/**
+ * A row position (fractional) that follows the row matching `match` at source time `t`, for a camera or a focus
+ * band that tracks a line as it scrolls. Whenever the matched row changes on a captured frame, it eases from where it
+ * was at that moment to the new row over `ease` ms, so a second move mid-ease never jumps. It starts on the row
+ * matched at `from` (or snaps to the first row matched after it), and is null while nothing has matched yet. Pure
+ * on (t, from): the same source time always gives the same row, so trims never jump it.
+ */
+export function followRow(take: Take, session: string, t: number, match: RowMatch, opts: FollowRowOptions = {}): number | null {
+  const { from = 0, ease = 200, easing = easeInOutCubic, last = false } = opts;
+  const o = { last };
+  const progress = (dt: number) => (ease <= 0 ? 1 : easing(Math.max(0, Math.min(1, dt / ease))));
+  let cur = rowAt(take, session, from, match, o);
+  let prev = cur;
+  let since = from;
+  for (const f of take.frames[session] ?? []) {
+    if (f.t <= from) continue;
+    if (f.t > t) break;
+    const r = rowAt(take, session, f.t, match, o);
+    if (r == null || r === cur) continue;
+    if (cur == null || prev == null) {
+      prev = cur = r;
+    } else {
+      prev = prev + (cur - prev) * progress(f.t - since);
+      cur = r;
+    }
+    since = f.t;
+  }
+  if (cur == null || prev == null) return null;
+  return prev + (cur - prev) * progress(t - since);
 }

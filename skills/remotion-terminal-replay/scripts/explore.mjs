@@ -19,6 +19,13 @@
  *   node explore.mjs end out/explore                         # ends the story; the take finalises
  *
  * In scope for each line: take, cc (claude-code.mjs), fs, dir, and snap(label).
+ *
+ * Usage:
+ *   node explore.mjs send <dir> "<one line of JS>"   run it in the story; prints ok:/ERR, then every pane
+ *   node explore.mjs end <dir>                        end the exploration (the story returns)
+ *   node explore.mjs --help
+ * Exit codes: 0 the line ran (its own error, if any, is printed as ERR); 1 no exploration running in <dir>, or no
+ *   result within 300 s; 2 usage.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -86,6 +93,11 @@ async function send(dir, line, timeout = 300) {
 
 const isMain = process.argv[1] && pathToFileURL(fs.realpathSync(process.argv[1])).href === import.meta.url;
 if (isMain) {
+  if (process.argv.slice(2).some((a) => a === '--help' || a === '-h')) {
+    process.stdout.write(fs.readFileSync(new URL(import.meta.url), 'utf8').split('*/')[0]
+      .replace(/^#!.*\n/, '').replace(/^\/\*\*\n|^ \* ?/gm, '').trimEnd() + '\n');
+    process.exit(0);
+  }
   const [cmd, dir, ...rest] = process.argv.slice(2);
   const usage = 'usage: explore.mjs send <dir> "<one line of JS>" | explore.mjs end <dir>\n';
   if (!dir || !['send', 'end'].includes(cmd) || (cmd === 'send' && !rest.length)) {

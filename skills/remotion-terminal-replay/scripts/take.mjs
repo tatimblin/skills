@@ -3,28 +3,28 @@
  * take: record terminal sessions in a private tmux server, typed by a script with a human rhythm, into one
  * capture.jsonl that a Remotion project replays frame-exact. Node 18+ and tmux; no npm dependencies.
  *
+ * Usage:
  *   node take.mjs run story.mjs [--dir out/takes/NAME] [--keep]   run a story (below); --keep leaves tmux running
  *   node take.mjs mark <dir> <beat> [caption…]                     a marker from another process (shared clock)
+ *   node take.mjs --help
+ *
+ * Exit codes:
+ *   run   0 the story finished; 1 it threw or a wait timed out (status "aborted"; the take is still finalised);
+ *         2 usage or setup error (bad story, tmux server already running, no script(1)); 130 interrupted
+ *   mark  0 written, or no take is recording in <dir> (a no-op); 2 usage, or a reserved beat (start, end)
  *
  * A story file default-exports `async (take) => {…}` and exports `config` (an object, or a function returning
- * one, possibly async): { sessions: { name: { size: '120x36', cwd, env, cmd } }, socket?, interval?, record? }.
- * `record: false` starts the panes without capturing; the story calls `take.record()` when the screens are ready.
+ * one, possibly async): { sessions: { name: { size: '120x36', cwd, env, cmd } }, socket?, interval?, record?,
+ * cleanup? }. `record: false` starts the panes without capturing; the story calls `take.record()` when the screens
+ * are ready. Wait timeouts are in seconds.
  *
- * capture.jsonl lines (t = ms since recording started; finalised as meta first, then sorted by t):
- *   {"t":0,"kind":"meta","version":1,"sessions":{"a":{"cols":80,"rows":12}},"interval":100,"started":"…"}
- *   {"t":512,"kind":"frame","session":"a","ansi":"<capture-pane -e -p>","cursor":[7,4]}   only when the pane
- *                                                         or its cursor changed; no cursor while the app hides it
- *   {"t":530,"kind":"key","session":"a","key":"e"}                            every key the script sent
- *   {"t":900,"kind":"marker","beat":"typed","caption":"…"}
- *   {"t":950,"kind":"wait","session":"a","what":"…","ok":true,"ms":420}
- * Keys: a character as typed; named keys by tmux name (Enter Escape Tab BTab BSpace Up Down Left Right Space C-c
- * C-x …); a paste as one "⌘V".
+ * The capture.jsonl line schema (meta, frame, key, marker, wait) is in references/api.md#capturejsonl.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { delays } from './rhythm.mjs';
+import { delays, navDelays } from './rhythm.mjs';
 
 const now = () => process.hrtime.bigint();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -39,10 +39,28 @@ export const paintBody = (p) => p.replace(/\d+(?:\.\d+)?[smh]\b|[✻✶✳✢·�
 export const ENV_ALLOW = ['HOME', 'USER', 'LOGNAME', 'SHELL', 'PATH', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TMPDIR'];
 /** Named keys take.keys() accepts (tmux key names), and the gap after each. */
 const KEY_NAMES = new Set(['Enter', 'Escape', 'Tab', 'BTab', 'BSpace', 'Space', 'Up', 'Down', 'Left', 'Right',
-  'Home', 'End', 'PageUp', 'PageDown', 'DC']);
-const ALIASES = { Esc: 'Escape', Backspace: 'BSpace', Return: 'Enter', Delete: 'DC', ShiftTab: 'BTab' };
+  'Home', 'End', 'PageUp', 'PageDown', 'DC', 'IC', ...Array.from({ length: 12 }, (_, i) => `F${i + 1}`)]);
+const ALIASES = { Esc: 'Escape', Backspace: 'BSpace', Return: 'Enter', Delete: 'DC', Insert: 'IC', ShiftTab: 'BTab' };
+/** Beats the edit reads as the take's ends (edl.ts: 'start' is 0, 'end' the last t): never markers. */
+export const RESERVED_BEATS = ['start', 'end'];
+/** The longest wait timeout, in seconds: a larger number is almost certainly milliseconds. */
+export const MAX_TIMEOUT = 600;
 
 export class TakeError extends Error {}
+
+/** Throw unless beat is a usable marker name. */
+export function checkBeat(beat) {
+  if (typeof beat !== 'string' || !beat) throw new TakeError('mark: a beat is a non-empty string');
+  if (RESERVED_BEATS.includes(beat)) {
+    throw new TakeError(`mark: "${beat}" is reserved (the edit reads 'start' and 'end' as the take's ends); name the beat, e.g. 'ready'`);
+  }
+}
+
+/** Throw unless a wait's seconds are plausible: timeouts are seconds, and over MAX_TIMEOUT is a unit slip. */
+export function checkSeconds(name, v) {
+  if (typeof v !== 'number' || !(v >= 0)) throw new TakeError(`${name} must be a number of seconds, got ${v}`);
+  if (v > MAX_TIMEOUT) throw new TakeError(`${name} ${v} is over ${MAX_TIMEOUT}: the timeout is in seconds, not ms (did you mean ${v / 1000}?)`);
+}
 
 export class Take {
   /**
@@ -202,16 +220,23 @@ export class Take {
     if (!this.specs[name]) throw new TakeError(`no session "${name}"`);
     return `${name}:`;
   }
-  _send(name, key, literal) {
+  _send(name, key, literal, extra = {}) {
     const args = ['send-keys', '-c', this.helper, '-t', this._target(name)];
     this.tmux(...args, ...(literal ? ['-l', '--', key] : [key]));
     this.counts.keys++;
-    this._log({ kind: 'key', session: name, key });
+    this._log({ kind: 'key', session: name, key, ...extra });
+  }
+  /** A named key, alias resolved; throws on an unknown one. */
+  _key(raw) {
+    const k = ALIASES[raw] || raw;
+    if (!KEY_NAMES.has(k) && !/^[CM]-.$/.test(k) && [...k].length !== 1) throw new TakeError(`unknown key "${raw}"`);
+    return k;
   }
 
   /**
-   * Type text a key at a time, timed by the rhythm model (rhythm.mjs: cps, seed, typos, thinking…). '\n' is Enter,
-   * so it submits. Pass rhythm: false for an even 40 ms a key.
+   * Type text a key at a time, timed by the rhythm model (rhythm.mjs: preset, m, seed, typos, thinking…). '\n' is
+   * Enter, so it submits. Typo episodes (the preset's rate; typos: 0 turns them off) send their slips and BSpaces
+   * for real. The first key waits the rhythm's lead-in. Pass rhythm: false for an even 40 ms a key.
    */
   async type(name, text, rhythm = {}) {
     const d = rhythm === false ? { keys: [...text], gaps: [...text].map(() => 40) } : delays(text, rhythm);
@@ -242,15 +267,32 @@ export class Take {
     const o = typeof list.at(-1) === 'object' ? list.pop() : {};
     const gap = o.gap ?? 120;
     for (const raw of list) {
-      const k = ALIASES[raw] || raw;
-      if (!KEY_NAMES.has(k) && !/^[CM]-.$/.test(k) && [...k].length !== 1) throw new TakeError(`unknown key "${raw}"`);
+      const k = this._key(raw);
       this._send(name, k, false);
       await sleep(k === 'Escape' ? 400 : gap);
     }
   }
 
+  /**
+   * Navigate a TUI with named keys, timed by the rhythm model's navDelays(): taps to a near target (~150 ms), a run
+   * of 6+ of one arrow held (one press, the OS repeat, a release ~220 ms past the target, corrective taps back), a
+   * verify pause before Enter, a dismiss pause before Escape, chords at 2.3m. An optional last argument takes
+   * navDelays' options (seed, scan, hold, holdFrom, overshoot, repeatDelay, repeatRate, fromTyping, read, preset).
+   * Each press is logged with its `hold` ms and a hold's repeats with `repeat: true`, so keystrokes() sounds one
+   * press and one release for a hold. A key after Escape still waits at least 400 ms.
+   */
+  async nav(name, ...list) {
+    const o = typeof list.at(-1) === 'object' ? list.pop() : {};
+    const d = navDelays(list.map((raw) => this._key(raw)), o);
+    for (let i = 0; i < d.keys.length; i++) {
+      await sleep(i > 0 && d.keys[i - 1] === 'Escape' ? Math.max(400, d.gaps[i]) : d.gaps[i]);
+      this._send(name, d.keys[i], false, d.held[i] ? { repeat: true } : { hold: d.dwell[i] });
+    }
+  }
+
   /** A marker line: a beat the edit can cut on. */
   mark(beat, caption) {
+    checkBeat(beat);
     const t = this.t();
     if (t == null) throw new TakeError('mark: not recording yet (call take.record())');
     this.markers.push({ beat, t, ...(caption ? { caption } : {}) });
@@ -268,6 +310,7 @@ export class Take {
 
   /** Poll fn until it returns a truthy value, or abort the take after timeout seconds. */
   async until(what, fn, { timeout = 30, session } = {}) {
+    checkSeconds('timeout', timeout);
     const t0 = Date.now();
     for (;;) {
       let v;
@@ -307,6 +350,7 @@ export class Take {
 
   /** Wait until the pane has text and is unchanged for quiet seconds (spinners and timers ignored). */
   waitPaint(name, { quiet = 1, timeout = 30, what } = {}) {
+    checkSeconds('quiet', quiet);
     let last = null, since = 0;
     return this.until(what || `${name} painted`, () => {
       const body = paintBody(this.text(name));
@@ -317,6 +361,7 @@ export class Take {
 
   /** Wait until the pane is unchanged for quietSec and `busy` (a regex, e.g. /esc to interrupt/) is not on it. */
   waitIdle(name, quietSec = 3, { busy, timeout = 120, what } = {}) {
+    checkSeconds('quietSec', quietSec);
     let last = null, since = 0;
     return this.until(what || `${name} idle`, () => {
       const p = this.text(name);
@@ -433,6 +478,10 @@ export function finalise(file, meta = {}) {
 
 // ---- CLI
 
+/** A script's --help: its header comment, unwrapped. */
+export const helpText = (url) => fs.readFileSync(new URL(url), 'utf8').split('*/')[0]
+  .replace(/^#!.*\n/, '').replace(/^\/\*\*\n|^ \* ?/gm, '').trimEnd() + '\n';
+
 function opts(argv) {
   const o = { _: [] };
   for (let i = 0; i < argv.length; i++) {
@@ -481,6 +530,7 @@ async function run(o) {
 function mark(o) {
   const [dir, beat, ...cap] = o._;
   if (!dir || !beat) throw new TakeError('usage: take.mjs mark <dir> <beat> [caption…]');
+  checkBeat(beat);
   let a;
   try { a = JSON.parse(fs.readFileSync(path.join(dir, '.active.json'), 'utf8')); } catch { return 0; } // none active
   const t = Number((now() - BigInt(a.t0)) / 1_000_000n);
@@ -491,8 +541,12 @@ function mark(o) {
 const isMain = process.argv[1] && pathToFileURL(fs.realpathSync(process.argv[1])).href === import.meta.url;
 if (isMain) {
   const [cmd, ...rest] = process.argv.slice(2);
+  if (['--help', '-h', 'help'].includes(cmd) || rest.includes('--help')) {
+    process.stdout.write(helpText(import.meta.url));
+    process.exit(0);
+  }
   const fn = { run, mark }[cmd];
   if (!fn) { process.stderr.write('usage: take.mjs run story.mjs [--dir DIR] [--keep] | take.mjs mark <dir> <beat> [caption…]\n'); process.exit(2); }
-  Promise.resolve(fn(opts(rest))).then((c) => process.exit(c), (e) => { process.stderr.write(`take: ${e.message}\n`); process.exit(2); });
+  Promise.resolve().then(() => fn(opts(rest))).then((c) => process.exit(c), (e) => { process.stderr.write(`take: ${e.message}\n`); process.exit(2); });
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "remotion-terminal-replay",
-  "description": "Record real terminal sessions (any CLI, a shell, Claude Code) in a private tmux server with a seeded human typing rhythm, scrub and audit identity and secrets out of the take, and replay it frame-exact in Remotion with an edit decision list that cuts or speeds up waiting time honestly, a terminal screen component, a speed badge and the real keystrokes for key sounds.",
-  "version": "1.2.1",
+  "description": "Record real terminal sessions (any CLI or Claude Code) in a private tmux server with a seeded human typing rhythm, scrub and audit identity and secrets out of the take, and replay it frame-exact in Remotion with an edit decision list, a terminal screen, a speed badge and the logged keys as W3C KeyboardEvent.code strokes.",
+  "version": "2.0.0",
   "author": {
     "name": "Tristan Timblin",
     "url": "https://github.com/tatimblin"

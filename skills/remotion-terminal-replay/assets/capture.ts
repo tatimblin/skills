@@ -11,7 +11,8 @@ export type Meta = { t: number; kind: 'meta'; version?: number; sessions: Record
 /** A pane's screen; `cursor` is [col, row] while the app shows the terminal cursor. */
 export type Frame = { t: number; kind: 'frame'; session: string; ansi: string; cursor?: [number, number] };
 /** A key the recorder sent: a character, a tmux key name (Enter, Escape, BSpace, C-x…) or "⌘V" for a paste. */
-export type Key = { t: number; kind: 'key'; session: string; key: string };
+/** A logged key. `hold` (ms) is how long take.nav() held it down; `repeat` marks an OS auto-repeat of a held key (no sound). */
+export type Key = { t: number; kind: 'key'; session: string; key: string; hold?: number; repeat?: boolean };
 export type Marker = { t: number; kind: 'marker'; beat: string; caption?: string };
 
 export type Take = {

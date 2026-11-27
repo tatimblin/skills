@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { finalise, newMatches, paneBelow, paintBody } from '../take.mjs';
+import { finalise, newMatches, paneBelow, paintBody, Take, TakeError, checkBeat, RESERVED_BEATS } from '../take.mjs';
 
 test('finalise: meta first and merged, lines sorted by t (stable), torn lines dropped', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'take-test-'));
@@ -32,4 +32,41 @@ test('waits: new matches are counted, below cuts the pane, spinners do not count
   assert.equal(paneBelow('a\n---\nb\n---\nc', /^---$/), 'c');
   assert.equal(paneBelow('a', /^---$/), '');
   assert.equal(paintBody('✻ Thinking… (12s)'), paintBody('✶ Thinking… (13s)'));
+});
+
+// a Take that never boots: the constructor starts no tmux, so the guards can be tested without it
+const idle = () => new Take({ dir: path.join(os.tmpdir(), 'take-guard'), sessions: { a: {} } });
+
+test('mark: start and end are reserved for the edit; other beats need recording first', () => {
+  assert.deepEqual(RESERVED_BEATS, ['start', 'end']);
+  for (const b of ['start', 'end']) {
+    assert.throws(() => idle().mark(b), (e) => e instanceof TakeError && /reserved/.test(e.message) && /'ready'/.test(e.message));
+  }
+  assert.throws(() => checkBeat(''), /non-empty/);
+  assert.doesNotThrow(() => checkBeat('ready'));
+  assert.doesNotThrow(() => checkBeat('started'));
+  assert.throws(() => idle().mark('ready'), /not recording yet/);
+});
+
+test('waits: timeouts are seconds, and over 600 is refused as a unit slip', async () => {
+  const t = idle();
+  await assert.rejects(t.until('x', () => true, { timeout: 30000 }), /timeout is in seconds.*did you mean 30\?/);
+  await assert.rejects(t.until('x', () => true, { timeout: -1 }), /number of seconds/);
+  assert.equal(await t.until('x', () => 'yes', { timeout: 600 }), 'yes');
+  await assert.rejects(t.waitFor('a', /x/, { timeout: 5000 }), /in seconds/);
+  assert.throws(() => t.waitPaint('a', { quiet: 1500 }), /quiet 1500 is over 600/);
+  assert.throws(() => t.waitIdle('a', 3000), /quietSec 3000/);
+});
+
+test('nav: named keys on navDelays; a hold logs one press with its hold and silent repeats', async () => {
+  const t = idle();
+  const sent = [];
+  t._send = (name, key, literal, extra = {}) => sent.push({ name, key, literal, ...extra });
+  await t.nav('a', ...Array(7).fill('Down'), { seed: 1 });
+  assert.ok(sent.every((s) => s.name === 'a' && s.literal === false));
+  assert.equal(sent.filter((s) => s.key === 'Down' && !s.repeat).length, 1, 'one press');
+  assert.ok(sent[0].hold > 375, `hold ${sent[0].hold}`);
+  assert.ok(sent.filter((s) => s.repeat).length >= 6);
+  assert.equal(sent.reduce((n, s) => n + (s.key === 'Down' ? 1 : s.key === 'Up' ? -1 : 0), 0), 7, 'back on the target');
+  await assert.rejects(t.nav('a', 'Sideways'), /unknown key/);
 });

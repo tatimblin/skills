@@ -2,12 +2,18 @@
 /**
  * at: read a take at a moment, to plan crops, rows and anchors. Node built-ins only.
  *
+ * Usage:
  *   node at.mjs TAKE                          the sessions, markers and length of a take
  *   node at.mjs TAKE SESSION [WHEN] [--ansi]  SESSION's screen at WHEN (default: its last), rows numbered from 0
+ *   node at.mjs --help
  *
- * TAKE is a capture file (capture.jsonl or capture.jsonl.gz) or a take directory holding one. WHEN is a marker
- * ("sent", "sent+800", "sent-1.5s"), a source time in ms ("t=12000") or in seconds ("12.5s"). --ansi prints the
- * frame's raw ANSI instead of numbered plain rows.
+ * TAKE is a capture file (capture.jsonl or capture.jsonl.gz) or a take directory holding one. WHEN is a string
+ * anchor exactly as the edit reads it (edl.ts, references/api.md#anchors): a marker ("sent"), "start" or "end" (the
+ * take's first and last moment), an offset from one of those with a unit ("sent+800ms", "sent-1.5s", "end-2s"),
+ * or, at.mjs only, a source time in ms ("t=12000") or seconds ("12.5s"). --ansi prints the frame's raw ANSI
+ * instead of numbered plain rows.
+ *
+ * Exit codes: 0 printed; 1 no such anchor, or no frame of SESSION at or before it; 2 usage or unreadable TAKE.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,16 +39,28 @@ export function readCapture(file) {
   return lines;
 }
 
-/** A moment's source time (ms), or null for a marker the take lacks. */
+const OFFSET = /^(.*?)([+-]\d+(?:\.\d+)?)(ms|s)$/;
+
+/**
+ * A moment's source time (ms), or null when the take has no such anchor. The same grammar and meaning as edl.ts'
+ * resolveAnchor for strings ('start' 0, 'end' the last t, markers, offsets with a unit), plus "t=MS" and "Ns".
+ */
 export function when(lines, w) {
   if (/^t=\d+(\.\d+)?$/.test(w)) return Number(w.slice(2));
   if (/^\d+(\.\d+)?s$/.test(w)) return Number(w.slice(0, -1)) * 1000;
-  const whole = lines.find((l) => l.kind === 'marker' && l.beat === w);
-  if (whole) return whole.t;
-  const m = /^(.*?)(?:([+-]\d+(?:\.\d+)?)(ms|s)?)?$/.exec(w);
-  const mk = lines.find((l) => l.kind === 'marker' && l.beat === m[1]);
-  if (!mk) return null;
-  return mk.t + (m[2] ? Number(m[2]) * (m[3] === 's' ? 1000 : 1) : 0);
+  return anchorT(lines, w);
+}
+
+function anchorT(lines, a) {
+  const m = OFFSET.exec(a);
+  if (m) {
+    const base = anchorT(lines, m[1]);
+    return base == null ? null : base + parseFloat(m[2]) * (m[3] === 's' ? 1000 : 1);
+  }
+  if (a === 'start') return 0;
+  if (a === 'end') return Math.max(0, ...lines.map((l) => l.t ?? 0));
+  const mk = lines.find((l) => l.kind === 'marker' && l.beat === a);
+  return mk ? mk.t : null;
 }
 
 /** SESSION's last frame at or before t. */
@@ -72,20 +90,30 @@ function summary(lines) {
 const isMain = process.argv[1] && pathToFileURL(fs.realpathSync(process.argv[1])).href === import.meta.url;
 if (isMain) {
   const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) {
+    process.stdout.write(fs.readFileSync(new URL(import.meta.url), 'utf8').split('*/')[0]
+      .replace(/^#!.*\n/, '').replace(/^\/\*\*\n|^ \* ?/gm, '').trimEnd() + '\n');
+    process.exit(0);
+  }
   const ansi = args.includes('--ansi');
   const [file, session, w] = args.filter((a) => a !== '--ansi');
   if (!file) {
     process.stderr.write('usage: at.mjs TAKE [SESSION [WHEN]] [--ansi]\n');
     process.exit(2);
   }
-  const lines = readCapture(file);
+  let lines;
+  try { lines = readCapture(file); } catch (e) {
+    process.stderr.write(`at: ${e.message}\n`);
+    process.exit(2);
+  }
   if (!session) {
     console.log(summary(lines));
     process.exit(0);
   }
   const t = w == null ? Infinity : when(lines, w);
   if (t == null) {
-    process.stderr.write(`at: no marker ${w}\n`);
+    const hint = /[+-]\d+(\.\d+)?$/.test(w) ? ' (an offset needs a unit, as in the edit: +800ms, -1.5s)' : '';
+    process.stderr.write(`at: no anchor ${w} in this take${hint}\n`);
     process.exit(1);
   }
   const f = frameAtT(lines, session, t);

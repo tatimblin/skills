@@ -19,7 +19,7 @@ export const config = {
 };
 export default async (take) => {
   await take.waitFor('sh', /\$ $/m);
-  take.mark('start');
+  take.mark('ready');                                     // 'start' and 'end' are reserved for the edit
   await take.type('sh', 'echo hello world\n');          // '\n' presses Enter
   await take.waitFor('sh', /^hello world$/m);
   take.mark('echoed', 'echo prints its words');
@@ -43,20 +43,25 @@ markers, counts, status). A wait that times out aborts the take with the pane's 
 | `take.record()` | Starts the clock and the poller (after setup you don't want on film) |
 | `take.type(name, text, rhythm?)` | One `send-keys -l` per key, timed by the rhythm model; each key logged |
 | `take.paste(name, text, { bracketed })` | `set-buffer` + `paste-buffer -r -p`: all at once, logged as one `⌘V` |
-| `take.keys(name, 'Escape', 'Down', 'C-x', { gap })` | Named keys; Escape always waits 400 ms |
-| `take.mark(beat, caption?)` | A marker the edit can cut on |
-| `take.waitFor(name, re, { new, absent, below, timeout })` | Until the pane matches; `new` counts only matches that were not there when the wait began |
+| `take.keys(name, 'Escape', 'Down', 'C-x', { gap })` | Named keys at an even `gap` (120 ms); Escape always waits 400 ms |
+| `take.nav(name, 'Down', 'Down', 'Enter', { seed, scan, … }?)` | Named keys timed like a person navigating ([below](#navigating-a-tui)); a long arrow run is held |
+| `take.mark(beat, caption?)` | A marker the edit can cut on; `'start'` and `'end'` are reserved and throw |
+| `take.waitFor(name, re, { new, absent, below, timeout })` (timeout in s) | Until the pane matches; `new` counts only matches that were not there when the wait began |
 | `take.waitPaint(name, { quiet })` | Until the pane is unchanged for `quiet` s (spinners and timers ignored) |
 | `take.waitIdle(name, quietSec, { busy })` | Same, and `busy` (a regex) is off screen |
 | `take.waitExit(name)`, `take.text(name)`, `take.dead(name)`, `take.sleep(ms)` | |
 | `take.stop()` | Called by `run`; finalises and kills the server |
+
+Every `timeout` (default 30 s, `waitIdle` 120 s), `quiet` and `quietSec` is in **seconds**; a value over 600 throws
+(`timeout is in seconds`), since it is almost always milliseconds by mistake. `sleep` and `gap` are ms.
 
 From another process (a hook, a second script): `node take.mjs mark <dir> <beat> [caption]` writes a marker on
 the same clock (`<dir>/.active.json` holds it while recording).
 
 ## The file
 
-Meta first, then every line sorted by `t` (ms since `record()`):
+Meta first, then every line sorted by `t` (ms since `record()`). The full line schema is in
+[api.md](api.md#capturejsonl).
 
 ```
 {"t":0,"kind":"meta","version":1,"sessions":{"sh":{"cols":80,"rows":12}},"interval":100,"started":"…"}
@@ -86,22 +91,58 @@ is absent while the program hides the terminal cursor. Don't assume a program hi
 
 ## The rhythm model
 
-`scripts/rhythm.mjs` (and `assets/rhythm.ts`, the same algorithm) turns text into per-key gaps. Seeded: the same
-text and options always give the same rhythm (the seed defaults to the text).
+`scripts/rhythm.mjs` (and `assets/rhythm.ts`, the same algorithm) turns text into per-key gaps. It is fitted to the
+136M-keystrokes study (Dhakal et al., CHI 2018). Seeded: the same text and options always give the same rhythm
+(the seed defaults to the text). Everything is relative to **m**, the median gap between two letters, which the
+preset sets:
+
+| Preset | m | Heard (prose) | Sounds like | Thinking, typos |
+|---|---|---|---|---|
+| `considered` | 150 ms | ≈4.9 chars/s | composing a prompt | clause pauses 35%, 1 typo per 100 chars |
+| `fluent` (default) | 105 ms | ≈7.2 chars/s | a developer typing a command they know | 20%, 0.6 per 100 |
+| `fast` | 88 ms | ≈8.7 chars/s | the top few percent | 10%, 0.3 per 100 |
+
+m never goes below 75 ms (≈10 chars/s, the edge of human). `cps` is still accepted as a base rate,
+`m = 1000 / (cps × 0.95)`; it is not the rate the viewer hears. To make a take faster than `fast`, don't raise the
+rate: speed the whole stretch up in the edit, uniformly, under a `SpeedBadge`.
 
 | Pattern | Behaviour |
 |---|---|
-| Base | `1000 / cps` ms (cps 9), ± `jitter` (0.35) |
-| After a space | The word-boundary beat, +0.6–1.2 × base: the longest regular gap; +0.8–1.6 × more after `. , ; : ! ?` |
-| Bursts | Common bigrams/trigrams (`th er in on an re ing the and` …) and familiar words (`the`, `git`, `/room` …) at 0.5–0.7× |
-| Hard keys | +0.3–0.6 × base before shifted characters, digits and symbols; +0.1–0.25 × between letters six or more columns apart |
-| Thinking | 0.4–1.2 s, 30% of the time at a clause boundary (after `,`/`;`, before and/to/so/but/then/or), 1% before other letters; `thinking: 0` turns it off |
-| Edges | First key 2–3 × base; the last three keys of a line 1.1–1.25×; Enter waits 300–600 ms |
-| Typos | `typos: 0.03` (off by default): a neighbour key, 180–350 ms, Backspace, the right key |
+| Gap | Ex-Gaussian, μ 0.59m σ 0.17m τ 0.55m (median m, ~9% of letter gaps over 2m), floored at 55 ms |
+| Hands | Alternating hands 0.93×, same hand 1.03×, same finger on another key 1.45×, a repeated letter 1.2× |
+| Words | Common bigrams 0.9×; letters inside familiar words (`the`, `git`, `npm`, `/help` …) 0.82×; rare bigrams, hashes, digits, unknown flags and unfamiliar path segments 1.4×; known flags (`-m`, `-rf`, `--help`) 0.9× |
+| Boundaries | Letter→space 0.92×; space→word 1.28×, 1.85× after `. , ; : ! ?`; capitals 2.3×, camelCase 1.9×; letter↔digit 2.2× (digit runs 1.2×); letter↔symbol 2.3× (2.8× shifted), symbol runs (`--`, `../`) 1.1× |
+| Tempo | Each line's tempo drifts by `exp(0.12·N)`; `correlation: 0.3` adds a gentle AR(1) within a line (off by default) |
+| Thinking | At word starts only: lognormal, median 700 ms (σ 0.5, capped at 2.5 s), at the preset's clause-start chance; `thinking: 0` turns it off |
+| Edges | A lead-in of max(300 ms, 2.5m) before each line's first key; Enter waits ~350 ms, ~700 ms after a line over 40 characters or a consequential one (`rm`, `push`, `--force` …) |
+| Typos | Per 100 characters (the preset's; `typos: 0` turns them off), never in a familiar word or flag: a neighbour key (60%, rows above and below too), a cross-hand transposition, an omission or a doubled letter; noticed 0–4 keys later, never past the word; ~3.2m to notice, Backspaces at ~145 ms, the retyped key at 1.65m, the next three at 1.13× |
 | Paste | No rhythm: `take.paste` |
 
 `delays(text, opts)` returns `{ keys, gaps, why, total }`: `why[i]` names the patterns behind each gap, handy when a
-take reads wrong. `frames(text, start, fps, opts)` gives `{ at, text }` for synthetic screens and `KeyClicks`.
+take reads wrong. `keys` holds every key really pressed, slips and `'\b'`s included, so the screen and the logged keys
+agree. `times(text, opts)` adds `t` (ms from the cue), `dwell` (press to release) and `shift`. `frames(text, start,
+fps, opts)` gives `{ at, text }` for a synthetic screen's `typed`. For key sounds under synthetic typing,
+keyboard-sounds' `typedStrokes(text, startFrame, fps, rhythm)` gives `KeyStroke`s from the same model.
+`node scripts/rhythm.mjs "git status\n" --preset fast --times` previews one.
+
+## Navigating a TUI
+
+`take.nav(name, ...keys, opts?)` sends named keys (the `take.keys` names) timed by `navDelays()`:
+
+- **Taps** to a near target: the first press 250–450 ms after the screen settles (600–700 ms with `fromTyping`),
+  then ~150 ms apart (110 ms floor), the last tap before a stop 1.3× slower.
+- **Scanning** (`scan: true`), reading each item on the way: ~350 ms a step, sometimes a 600–900 ms read.
+- **Holding** a run of 6 or more of one arrow (`holdFrom`): one press, the OS repeat (375 ms, then 30/s), released
+  ~220 ms after the target row, so it overshoots by about six rows and taps back. `overshoot: false` stops on the
+  target (holding to the end of a list); `hold: false` taps every step. The press is logged with its `hold` ms and
+  the repeats with `repeat: true`: `keystrokes()` plays one press and one release for the hold.
+- **Enter** waits 300–600 ms after the last arrow (a verify glance); **Escape** 250–500 ms (600–1200 with
+  `read: true`); a key after Escape still waits at least 400 ms. Chords (`C-c`) come at ~2.3m.
+
+```js
+await take.nav('main', ...Array(14).fill('Down'), 'Enter');   // hold Down, overshoot, tap back, then Enter
+await take.nav('main', 'Down', 'Down', 'Enter', { seed: 'pick' });
+```
 
 ## Waiting well
 

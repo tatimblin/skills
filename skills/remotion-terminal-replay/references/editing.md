@@ -7,10 +7,10 @@ screen now?*
 ## Segments
 
 ```ts
-import type { Edit } from './replay/edl';
+import type { Edit } from './replay';
 
 export const edit: Edit = { segments: [
-  { id: 'ask',    from: 'start', to: 'sent' },                                   // real time
+  { id: 'ask',    from: 'ready-0.6s', to: 'sent' },                              // real time, in on action
   { id: 'think',  from: 'sent',  to: { after: 'sent', session: 'main', text: '⏺' }, fit: 1.5, model: true },
   { id: 'answer', from: { after: 'sent', session: 'main', text: '⏺' }, to: 'answered+1s' },
   { id: 'look',   from: 'answered+1s', hold: 1.2 },                              // a payoff the viewer must read
@@ -33,13 +33,14 @@ shot, on output time, not per segment (see [Trimming dead time](#trimming-dead-t
 
 | Anchor | Resolves to |
 |---|---|
-| `'sent'` | The first marker with that beat; `'start'` and `'end'` are the take's ends |
-| `'sent+2.5s'`, `'sent-300ms'` | Offset from it |
+| `'sent'` | The first marker with that beat |
+| `'start'`, `'end'` | Reserved: the take's first moment (0) and its last; `take.mark()` refuses them as beats |
+| `'sent+2.5s'`, `'sent-300ms'` | Offset from it (the unit is required) |
 | `{ t: 12000 }` | An absolute source time, ms |
 | `{ after: 'sent', session: 'main', text: 'Done' }` | The first frame at or after `sent` where `Done` (or any of an array) shows *more often* than on the frame before: robust to how long the program took, and to the text already being on screen |
 | `{ any: [a, b] }` | The first that the take has: a text anchor, with a marker as the fallback |
 
-A segment whose anchor is missing is skipped with an `[edl]` warning in the console and in `resolved.warnings`.
+The full grammar is in [api.md](api.md#anchors). A segment whose anchor is missing is skipped with an `[edl]` warning in the console and in `resolved.warnings`.
 Check `warnings` is empty before a final render.
 
 To key a camera or a card to a beat, ask for the anchor's output frame:
@@ -52,6 +53,24 @@ It warns (`[edl] anchor approved at 88.79 s falls in cut time`) and returns null
 that null into 0 or the shot's start: a key on a trimmed beat would jump there without a word. Move the segment
 edge, or key the move to another beat.
 
+## Cut in on action
+
+A segment that opens a shot starts a little *before* its beat, so the screen is already changing at the cut:
+
+```ts
+{ id: 'ask', from: 'ready-0.6s', to: 'sent' }      // not from: 'ready'
+```
+
+A marker sits right after the wait that proved it, which is when the screen has just settled. An edit that opens
+there shows a still terminal for its first frames, and with the camera also starting from rest the film reads as
+paused. Back the opening edge off by 0.3–0.8 s into the last of the motion before the beat: the final paint, the
+cursor arriving, the previous output finishing. Then check the shot's first frame against the frame before the
+beat. Something on screen should differ. If the screen was idle for a long time before the beat, open on the first
+key of the next action instead (`{ after: 'ready', session: 'main', text: '/' }` minus a few frames). Don't hold
+the stillness.
+
+Only the opening edge of a shot moves earlier. Internal cuts stay on still frames (below), where nothing jumps.
+
 ## Cutting model time honestly
 
 A real session has long waits. Three honest ways to shorten them, in order of preference:
@@ -62,9 +81,12 @@ A real session has long waits. Three honest ways to shorten them, in order of pr
 3. **Hold** a finished screen (`hold`) only for a payoff the viewer must read; most strings can pass.
 
 Never alter what the program said: no retyped output, no reordered lines, no edited numbers. If a take says the
-wrong thing, record another take. Speeding typing up is not honest either: keep typing at 1× (the rhythm is the
-point) and compress only waiting. Cutting the middle of a typed line is honest (a cut, not a speed-up), best while
-the line is out of frame or under a move; its keys can keep sounding.
+wrong thing, record another take. Typing plays at 1× by default (the rhythm is the point). When a typed stretch
+must take less time, don't record it faster than the `fast` preset (m 88 ms, ≈8.7 chars/s; past ≈10 chars/s it
+reads as a macro and the clicks turn into a buzz). Either cut the middle of the line (a cut, not a speed-up: best
+while the line is out of frame or under a move; its keys can keep sounding), or speed the whole stretch up
+uniformly and say so: a segment with `speed` (e.g. 1.5) and `<SpeedBadge anySpeed>`, which keeps the human ratios
+between keys. `keystrokes()` keeps the keys of a segment up to `maxRate` (2×), so a mild speed-up still clicks.
 
 ## Trimming dead time
 
@@ -105,14 +127,8 @@ to a guessed frame.
 
 ```tsx
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
-import { useTake } from './replay/useTake';
-import { frameAt } from './replay/capture';
-import { resolveEdit, sourceTime } from './replay/edl';
-import { TerminalScreen, fitGrid } from './replay/TerminalScreen';
-import { SpeedBadge } from './replay/SpeedBadge';
-import { keystrokes } from './replay/keystrokes';
-import { KeyClicks } from './KeyClicks';            // from remotion-keyboard-sounds
-import { loadFonts, MONO } from './replay/fonts/fonts';   // the bundled JetBrains Mono + Noto Symbols
+import { useTake, frameAt, resolveEdit, sourceTime, keystrokes, TerminalScreen, fitGrid, SpeedBadge, loadFonts, MONO } from './replay';
+import { KeyClicks } from './sound/KeyClicks';      // optional: from the keyboard-sounds skill
 
 export const Replay: React.FC = () => {
   const take = useTake('takes/hello/capture.jsonl.gz', { fonts: loadFonts });   // a stable function
@@ -123,13 +139,13 @@ export const Replay: React.FC = () => {
   const t = sourceTime(ed, frame, fps);
   const shot = frameAt(take, 'main', t);
   const size = take.meta.sessions.main;
-  const { at, text } = keystrokes(take, 'main', ed, fps);
+  const { strokes } = keystrokes(take, 'main', ed, fps);
   return (
     <AbsoluteFill style={{ background: '#0b0c0d', alignItems: 'center', justifyContent: 'center' }}>
       {shot && <TerminalScreen ansi={shot.ansi} cursor={shot.cursor} size={size} fontFamily={MONO}
                                grid={fitGrid(size.cols, size.rows, width * 0.9, height * 0.9)} />}
       <SpeedBadge edit={ed} frame={frame} sourceMs={t} />
-      <KeyClicks at={at} text={text} pack="sfx/keys/topre-purple-hybrid-pbt" />
+      <KeyClicks strokes={strokes} pack="sfx/keys/topre-purple-hybrid-pbt" />
     </AbsoluteFill>
   );
 };
@@ -137,9 +153,12 @@ export const Replay: React.FC = () => {
 ```
 
 - **Camera.** Put the screen inside `WindowChrome` and `TiltedPlane` from **remotion-scene-primitives** for the
-  tilted-glass look; `findRow(take, session, segment, 'text')` gives the row to aim a push-in or a focus band at.
-- **Sound.** `keystrokes()` maps every logged key through the edit, so **remotion-keyboard-sounds**' `KeyClicks`
-  plays the real keystrokes on the frames they landed: Enter is `'\n'`, Backspace `'\b'`, a paste one `v`. Keys in
+  tilted-glass look; `findRow(take, session, segment, 'text')` gives the row to aim a push-in or a focus band at,
+  and `followRow(take, session, t, /❯/, { from: seg.srcStart })` a row that eases along as a line scrolls.
+- **Sound.** `keystrokes()` maps every logged key through the edit to `KeyStroke`s (`{ frame, code, key }`, with
+  `code` a W3C `KeyboardEvent.code`), so **keyboard-sounds**' `KeyClicks strokes={strokes}` plays the real keys on
+  the frames they landed: `Enter`, `Backspace`, `ArrowUp` each get their own key, and a paste is one `KeyV`. The
+  strokes are plain data, so any other player can take them too. Keys in
   `model` segments or faster than `maxRate` (2×) stay silent; output streaming onto the screen is never typing.
   Keys pressed inside the edit whose moment was cut (between two segments, or under a hold) are listed in
   `dropped` and `warnings` (`[keystrokes] 1 key of main at 88.79 s (Enter) falls in cut time: no sound…`). A key
@@ -177,8 +196,9 @@ before every full render.
   (racks). "The focus moves too much" becomes a number you can lower.
 - **Text.** `frameText(take, frame)` is the plain text the screen draws (tabs expanded, rows padded). Compare it
   with what you expect to read on screen. `scripts/at.mjs` prints a pane's numbered rows at a marker or time.
-- **Key onsets.** Render with only `KeyClicks` audible and compare `silencedetect` onsets with `at[i] / fps`
-  (remotion-keyboard-sounds' `references/mixing.md`).
+- **Key onsets.** Render with only `KeyClicks` audible and compare `silencedetect` onsets with
+  `strokes[i].frame / fps` (keyboard-sounds' `references/mixing.md`). Count strokes with `code: 'Unidentified'`:
+  they play the pack's fallback key.
 - **Level and length.** Normalise the final mix, then measure it:
   ```bash
   ffmpeg -i out/raw.mp4 -c:v copy -af loudnorm=I=-18:TP=-1.5:LRA=11 -ar 48000 out/film.mp4
