@@ -29,7 +29,7 @@ Or as a Claude Code plugin, which adds version tracking and automatic updates:
 /plugin install ea-calendar@tatimblin-skills
 /plugin install ea-chef@tatimblin-skills
 /plugin install remotion-scene-primitives@tatimblin-skills
-/plugin install remotion-keyboard-sounds@tatimblin-skills
+/plugin install keyboard-sounds@tatimblin-skills
 /plugin install remotion-terminal-replay@tatimblin-skills
 ```
 
@@ -56,7 +56,7 @@ has no hook of its own, and the other skills here need no hook at all.
 | [`ea-calendar`](skills/ea-calendar/) | The calendar domain for `executive-assistant`: turns confirmations into events without duplicates and keeps the reminder ledger in step with your calendar |
 | [`ea-chef`](skills/ea-chef/) | The meal-planning advisor for `executive-assistant`: saves recipes, turns a week of meals into a plan and a combined shopping list, and reminds you what's for dinner |
 | [`remotion-scene-primitives`](skills/remotion-scene-primitives/) | A library of scene primitives, a house style and beat sheets for product teaser and launch videos in Remotion |
-| [`remotion-keyboard-sounds`](skills/remotion-keyboard-sounds/) | Real recorded mechanical key sounds, played frame-exact on typed text in a Remotion video |
+| [`keyboard-sounds`](skills/keyboard-sounds/) | Real recorded mechanical key sounds for any video, mixed with ffmpeg or played in Remotion |
 | [`remotion-terminal-replay`](skills/remotion-terminal-replay/) | Records real terminal and Claude Code sessions in tmux with a human typing rhythm, scrubs them, and replays them frame-exact in Remotion |
 
 ---

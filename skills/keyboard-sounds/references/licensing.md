@@ -5,8 +5,8 @@ A key sound in a published video is a recording someone made. Know whose it is b
 ## The Mechvibes bundled packs: MIT
 
 The packs in `soundpacks/keyboard/` of https://github.com/hainguyents13/mechvibes are covered by that repository's
-MIT License (pack author "Mechvibes"). `cut-pack.mjs` fetches them at a pinned commit and records the source in
-each pack's `keys.json`. Use them in any video, commercial included; keep the MIT notice with the clips, e.g. in
+MIT License (pack author "Mechvibes"). `cut-pack.mjs` fetches them at a pinned commit and records the source, `licence: "MIT"` and
+`publishable: true` in each pack's `keys.json`. Use them in any video, commercial included; keep the MIT notice with the clips, e.g. in
 the project's CREDITS file:
 
 ```
@@ -26,7 +26,9 @@ and credits a YouTube channel. Then:
   or in the description, e.g. "Keyboard sound: <channel> (<site>)".
 - Until they say yes, use the pack for drafts only and publish with an MIT pack.
 
-Record what you used, where it came from and what permission you have, in the video project's CREDITS file.
+A `--dir` pack's `keys.json` says `publishable: false` until you cut it with `--licence` (what the recorder granted)
+and `--publishable`. Record what you used, where it came from and what permission you have, in the video project's
+CREDITS file.
 
 ## Never
 

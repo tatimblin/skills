@@ -110,15 +110,16 @@
       ]
     },
     {
-      "name": "remotion-keyboard-sounds",
-      "source": "./skills/remotion-keyboard-sounds",
+      "name": "keyboard-sounds",
+      "source": "./skills/keyboard-sounds",
       "category": "video",
       "tags": [
-        "remotion",
         "video",
         "audio",
         "keyboard",
-        "typing"
+        "typing",
+        "ffmpeg",
+        "remotion"
       ]
     },
     {

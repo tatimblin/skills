@@ -1,0 +1,13 @@
+{
+  "name": "keyboard-sounds",
+  "description": "Real recorded mechanical keyboard sounds for any video: Mechvibes packs cut into a press and release clip per key, placed exactly on each keystroke with a human typing rhythm, mixed by an ffmpeg CLI or played by a Remotion adapter, with licence checks and mixing levels.",
+  "version": "2.0.0",
+  "author": {
+    "name": "Tristan Timblin",
+    "url": "https://github.com/tatimblin"
+  },
+  "homepage": "https://github.com/tatimblin/skills/tree/main/skills/keyboard-sounds",
+  "repository": "https://github.com/tatimblin/skills",
+  "license": "MIT",
+  "keywords": ["video", "audio", "keyboard", "typing", "sound-design", "mechvibes", "ffmpeg", "remotion"]
+}
