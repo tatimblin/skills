@@ -1,0 +1,29 @@
+name: skills
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install tmux and ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y tmux ffmpeg
+      - name: Vendored copies and shared contracts
+        run: node scripts/check-vendored.mjs
+      - name: Skill tests
+        run: |
+          status=0
+          for dir in skills/*/scripts/test; do
+            [ -d "$dir" ] || continue
+            echo "::group::$dir"
+            node --test "$dir"/*.test.mjs || status=1
+            echo "::endgroup::"
+          done
+          exit $status
