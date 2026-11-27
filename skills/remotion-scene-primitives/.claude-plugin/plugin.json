@@ -1,7 +1,7 @@
 {
   "name": "remotion-scene-primitives",
-  "description": "Scene primitives for launch and demo videos of any app, website or UI in Remotion: forty directed shots as customizable components (tilted UI planes with depth of field, device frames, streamed results, typed inputs, diagrams, title and end cards) that cut in already in motion and pass a motion audit, with visual guides, a house style and 15-45 s beat sheets.",
-  "version": "2.0.0",
+  "description": "Use when making a product teaser, launch film, feature announcement, changelog video or social short for any app, website or CLI in Remotion, when asked to make a video \"look like a launch film\", when choosing shots, pacing, type and end cards for a software product video, or when studying how a reference film is cut. Provides forty directed shots as customizable components that cut in already in motion, with a house style and 15-45 s beat sheets. Not for recording a real terminal session (that is remotion-terminal-replay), data visualisation, talking-head or non-software video.",
+  "version": "2.1.0",
   "author": {
     "name": "Tristan Timblin",
     "url": "https://github.com/tatimblin"

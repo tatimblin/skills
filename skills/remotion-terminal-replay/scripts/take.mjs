@@ -18,12 +18,16 @@
  * cleanup? }. `record: false` starts the panes without capturing; the story calls `take.record()` when the screens
  * are ready. Wait timeouts are in seconds.
  *
+ * `run` calls the story as `default(take, helpers)` (and a function `config` as `config(helpers)`), where helpers
+ * is { cc, explore, rhythm, skillDir }: cc is claude-code.mjs, explore is explore.mjs's explore(), rhythm is
+ * rhythm.mjs, skillDir the skill's absolute path. A story takes them from there and imports nothing from the skill.
+ *
  * The capture.jsonl line schema (meta, frame, key, marker, wait) is in references/api.md#capturejsonl.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { delays, navDelays } from './rhythm.mjs';
 
 const now = () => process.hrtime.bigint();
@@ -493,12 +497,19 @@ function opts(argv) {
   return o;
 }
 
+/** The skill's helpers `run` hands a story, so a story file never needs to know where the skill is installed. */
+export async function storyHelpers() {
+  const [cc, ex, rhythm] = await Promise.all([import('./claude-code.mjs'), import('./explore.mjs'), import('./rhythm.mjs')]);
+  return Object.freeze({ cc, explore: ex.explore, rhythm, skillDir: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..') });
+}
+
 async function run(o) {
   const storyFile = o._[0];
   if (!storyFile) throw new TakeError('usage: take.mjs run story.mjs [--dir out/takes/NAME] [--keep]');
   const mod = await import(pathToFileURL(path.resolve(storyFile)).href);
-  if (typeof mod.default !== 'function') throw new TakeError(`${storyFile}: default-export async (take) => {…}`);
-  const cfg = typeof mod.config === 'function' ? await mod.config() : mod.config;
+  if (typeof mod.default !== 'function') throw new TakeError(`${storyFile}: default-export async (take, helpers) => {…}`);
+  const helpers = await storyHelpers();
+  const cfg = typeof mod.config === 'function' ? await mod.config(helpers) : mod.config;
   if (!cfg || !cfg.sessions) throw new TakeError(`${storyFile}: export config = { sessions: {…} }`);
   const dir = o.dir || path.join('out', 'takes', path.basename(storyFile).replace(/\.m?js$/, ''));
   const take = await Take.start({ ...cfg, dir });
@@ -516,7 +527,7 @@ async function run(o) {
   }));
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { finish('interrupted').then(cleanup).then(() => process.exit(130)); });
   try {
-    await mod.default(take);
+    await mod.default(take, helpers);
     await finish('ok');
     await cleanup();
     return 0;

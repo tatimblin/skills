@@ -6,6 +6,10 @@
 
 Devices & integrations · kit: `assets/WindowChrome.tsx`, `assets/BrowserChrome.tsx`, `assets/PhoneFrame.tsx`
 
+**Contents.** Looks like · Use when · macOS 26+ default look · Parameters · Code (`MacWindow`, the kit's frames,
+sizing a terminal) · Variations (incl. *Crop to the action*) · Pairs with · Seen in · The edge · Content to the
+edge · Sharp glass edges
+
 **Looks like.** The frame that says where the product runs, built from real point sizes so it survives a macro
 close-up: every part is its real size times one factor. Three frames, one per kind of product:
 - *Browser* (a website, a web app): a 38 pt toolbar with traffic lights, back and forward chevrons and a centred

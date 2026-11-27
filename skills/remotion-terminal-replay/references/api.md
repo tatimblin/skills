@@ -10,6 +10,9 @@ below ([KeyStroke](#keystroke), and a `TerminalScreen` you place inside someone 
 - [capture.jsonl](#capturejsonl): the line schema
 - [The recorder](#the-recorder): `scripts/take.mjs` for story scripts
 - [CLIs](#clis): usage and exit codes
+- [Fonts](#fonts): the bundled fonts, loading and subsetting them
+- [TerminalScreen](#terminalscreen): captured and synthetic screens
+- [Tests](#tests): what they cover and how to run them
 
 ## Remotion assets
 
@@ -200,7 +203,7 @@ Readers must skip a torn last line (a take still being written). `parseTake` and
 ## The recorder
 
 `scripts/take.mjs` exports `Take`, `TakeError`, `finalise`, `newMatches`, `paneBelow`, `paintBody`, `ENV_ALLOW`,
-`RESERVED_BEATS` and `MAX_TIMEOUT`. [recording.md](recording.md#the-take-api) has the full table. The contract
+`RESERVED_BEATS`, `MAX_TIMEOUT` and `storyHelpers`. [recording.md](recording.md#the-take-api) has the full table. The contract
 points:
 
 - **Timeouts are seconds.** This covers every wait's `timeout`, and `waitPaint`'s `quiet` and `waitIdle`'s
@@ -214,6 +217,10 @@ points:
   `paste(name, text)` logs one `⌘V`.
 - **Failures.** A timed-out wait throws `TakeError` with the pane's text. `run` then finalises the take with
   `status: "aborted"`.
+- **Story helpers.** `run` calls a story as `default(take, helpers)`, and a function `config` as
+  `config(helpers)`. `helpers` is `storyHelpers()`: a frozen `{ cc, explore, rhythm, skillDir }`, with `cc` the
+  `claude-code.mjs` module, `explore` the `explore()` function, `rhythm` the `rhythm.mjs` module and `skillDir` the
+  skill's absolute path. A story takes what it needs from there instead of importing by path.
 
 `scripts/claude-code.mjs` exports `ready`, `slash`, `quit`, `caretTo`, `decline`, `waitThrough`, `BUSY`, `READY`
 and `ASKS` ([claude-code.md](claude-code.md)). `scripts/rhythm.mjs` exports `delays`, `times`, `frames`,
@@ -233,3 +240,46 @@ Every script prints its usage and exit codes with `--help` (exit 0). All are nod
 | `explore.mjs send <dir> "<js>"` / `explore.mjs end <dir>` | 0 delivered (a failing line prints `ERR`); 1 nothing running, or no result in 300 s; 2 usage |
 | `rhythm.mjs "text" [--preset P] [--m MS] [--cps N] [--seed S] [--typos P] [--thinking K] [--fps F] [--times]`, `rhythm.mjs --nav "Down Down Enter" [--scan]` | 0 JSON printed; 2 usage |
 | `claude-code.mjs` | a library: `--help` 0, anything else 2 |
+
+## Fonts
+
+The skill bundles them in `assets/fonts/`, all under the SIL Open Font License 1.1 with each licence beside its
+files: **JetBrains Mono** (Regular, Bold, Italic) for the terminal; subsets of **Noto Sans Symbols 2**, **Noto Sans
+Symbols** and **Noto Sans Math** for the glyphs JetBrains Mono lacks (`⏺ ⎿ ⏵ ✻ ✢ ✳ ✽ ⧉`); and **Inter** (variable,
+Latin) for titles and captions. `fonts/fonts.ts` loads them with `@remotion/fonts` and exports `MONO` (the terminal
+stack), `SANS` (Inter, with Symbols 2 for a `✳` in a window title) and `loadFonts`, a stable function to pass to
+`useTake` so no frame renders before the fonts:
+
+```ts
+import { loadFonts, MONO } from './replay/fonts/fonts';
+const take = useTake('takes/hello/capture.jsonl.gz', { fonts: loadFonts });
+// <TerminalScreen … fontFamily={MONO} />
+```
+
+The `.woff2` imports resolve through Remotion's bundler; `fonts/woff2.d.ts` declares them for `tsc`. Needs
+`npx remotion add @remotion/fonts`. Copy the `OFL-*.txt` files wherever the fonts go (the licence requires it). The
+header of `fonts.ts` lists the subset ranges, cut with `pyftsubset <font> --unicodes=<ranges> --flavor=woff2`, if you
+need more glyphs. `gridFor(fontSize)` assumes JetBrains Mono's 0.6 em advance; pass `cellRatio` for another font.
+
+## TerminalScreen
+
+- **Captured frame**: `ansi` (+ `size`, `cursor`, `blink`): every cell drawn at once, exactly as recorded. Colours
+  come from `ansi.ts`' `THEME` (swap it for your palette); 256-colour and truecolor pass through.
+- **Synthetic screen**: `rows` (lines you write, ANSI allowed) with `schedule` (a frame per cell: a cell-by-cell
+  reveal), `typed` (text typed at a position on given frames, e.g. from `frames()` in `rhythm.ts`), `hide`,
+  `cursor` and `scramble` (a colour: cells flicker through glyphs before settling; null fades them in).
+- Block elements and light box lines are drawn as rects, so bars and borders meet without seams at any scale.
+- `fitGrid(cols, rows, width, height)` sizes the grid to a box.
+
+## Tests
+
+```bash
+node --test "$SKILL_DIR"/scripts/test/*.test.mjs
+```
+
+They cover the rhythm model (determinism, typos fixed back to the text, the CLI, `rhythm.ts` equals `rhythm.mjs`;
+its statistics are tested in keyboard-sounds), the edit (anchors, `resolveEdit`, `sourceTime`/`outputFrame`
+round-trip, `anchorFrame`, `rowAt`/`followRow`), `keystrokes` and the `codeForKey` table, the recorder's guards
+(reserved beats, timeouts in seconds), finalise, the story helpers `run` passes (an end-to-end `run` when tmux is
+installed), scrub and audit, `at.mjs` (anchors read exactly as the edit reads them) and the card drivers. They load
+the `.ts` assets directly, so they need node 22.18+ (type stripping).

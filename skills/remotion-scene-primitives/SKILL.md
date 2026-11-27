@@ -1,7 +1,11 @@
 ---
 name: remotion-scene-primitives
-description: Scene primitives for product teaser, launch and demo videos of any app, website or CLI in Remotion - forty directed shots as customizable components (tilted UI planes with depth of field, browser, desktop and phone frames, streamed results, typed inputs, self-drawing diagrams, title and end cards) that cut in already in motion and pass a motion audit, each with a visual guide, plus a house style from 26 software launch films and 15-45 s beat sheets in 16:9 or 9:16. Use when making a product teaser, launch film, feature announcement or social short in Remotion, when asked to make a video "look like a launch film", when choosing shots, pacing, type and end cards, or when studying how a reference film is cut.
+description: Use when making a product teaser, launch film, feature announcement, changelog video or social short for any app, website or CLI in Remotion, when asked to make a video "look like a launch film", when choosing shots, pacing, type and end cards for a software product video, or when studying how a reference film is cut. Provides forty directed shots as customizable components that cut in already in motion, with a house style and 15-45 s beat sheets. Not for recording a real terminal session (that is remotion-terminal-replay), data visualisation, talking-head or non-software video.
+license: MIT
+compatibility: Remotion 4 with react (plus @remotion/media for AmbientBed); node 18+ for the scripts (22.18+ to run the tests); python3 for scripts/fetch-storyboard.py; ffmpeg and unzip on PATH for scripts/fetch-ambient.mjs.
 ---
+
+<!-- Last reviewed: 2026-11-27 -->
 
 # Remotion scene primitives
 
@@ -14,9 +18,8 @@ company's logo, wordmark, assets or lines.
 
 ## Cut into motion
 
-The commonest failure: a shot whose first frame is a still picture. The windows sit parked, rows wait, the text
-field is empty, and everything starts moving on frame 0 together with (or after) the camera. A cut should land on
-a scene that is already in motion.
+The commonest failure: a shot whose first frame is a still picture, windows parked and fields empty, with
+everything starting to move on frame 0. A cut should land on a scene already in motion.
 
 **Rule.** Frame 0 of a shot is a moment *inside* the action: the camera, every object and the content are all in
 progress. Only the beat's subject (the one thing the viewer must see begin) may start on screen.
@@ -28,11 +31,13 @@ const t = useShotTime();                     // right: frame / fps + lead, frame
 const p = approach(t, 0, 0.5);               // already 86% in and still moving at the cut
 ```
 
-Every shot in `assets/shots/` and every moving kit component (`TiltedPlane`, `StreamIn`, `TypeOn`,
-`SelfDrawingPath`, `Cursor`) runs on this shot clock: `shotTime(frame, fps, lead = 1)` in `assets/path.ts`,
-`useShotTime(lead?, clock?)` in `assets/useShotTime.ts`. Author every time in a shot (keys, starts, staggers) on
-it. Pass `lead={0}` only to the beat's subject; pass `clock` (output seconds) to run a shot across trims. Then
-check it: `motionReport()` in `assets/audit.ts` fails any shot that starts from rest (below).
+Every shot and moving kit component runs on this shot clock (`shotTime(frame, fps, lead = 1)` in
+`assets/path.ts`, `useShotTime(lead?, clock?)`). Author every time in a shot (keys, starts, staggers) on it. Pass `clock` (output seconds) to run a shot across trims. If you pass `lead={0}`, name the one thing the viewer
+must see begin; everything else in the shot keeps the default lead.
+
+Then check it. `motionReport()` in `assets/audit.ts` fails any shot that starts from rest, but it is a floor: a
+1 px drift passes it, and a `stepped` layer over a screen that doesn't change passes it too. The real test is a
+still of frame 0: it must look like a frame taken from the middle of a move.
 
 ## Resolving the kit path
 
@@ -44,90 +49,79 @@ SKILL_DIR=/absolute/path/to/remotion-scene-primitives   # the directory containi
 cp -R "$SKILL_DIR"/assets src/kit                        # the kit, its shots and the audit, imports intact
 ```
 
-Installed as a Claude Code plugin, that path is `"$CLAUDE_PLUGIN_ROOT"`. What is in it:
-
-- **Shots** (`assets/shots/<slug>.tsx`, one per primitive): `TiltedShot`, `OrbitShot`, `StreamList`, `ArcIn`,
-  `PaperStack`, `PhoneMacro`, `EndSequence`... each beside a pure `<slug>.view.ts`.
-- **Pure core** (no Remotion; node can test it): `path.ts` (the shot clock, `spline`, `glide`, `glidePt`, `steady`,
-  `approach`, `springAt`, `bezier`, `poseAt`, `project`, `bandAlong`), `tokens.ts` (palette, fonts, easings, type
-  sizes), `keys.ts` (`keyFrames`, `codeFor`, and `keyStrokes()`: the schedule `TypeOn` draws as `{ frame, code }` strokes for
-  the `keyboard-sounds` skill's `<KeyClicks strokes>`), `audit.ts` (`motionReport`, `formatReport`).
-- **Components**: `TiltedPlane`, `DepthOfField`, `StreamIn`, `TypeOn`, `SelfDrawingPath` and `Comet`, `Cursor`
-  (with `pressAt`, `cursorAt`), `EndCard` (`Line`, `Lockup`), the frames `BrowserChrome`, `WindowChrome` and
-  `PhoneFrame` (each a slab with a visible edge, `Slab.tsx`), `BlockGlyph` (block and box characters as rects),
-  `AmbientBed` (a looped recorded bed with fades).
+Installed as a Claude Code plugin, that path is `"$CLAUDE_PLUGIN_ROOT"`. It holds the shots
+(`assets/shots/<slug>.tsx`, each beside a pure `<slug>.view.ts`); a pure core node can test (`path.ts`: the shot
+clock, `glide`, `steady`, `approach`, `springAt`, `poseAt`; `tokens.ts`; `keys.ts`, whose `keyStrokes()` feeds the
+`keyboard-sounds` skill's `<KeyClicks strokes>`; `audit.ts`); and the components `TiltedPlane`, `DepthOfField`,
+`StreamIn`, `TypeOn`, `SelfDrawingPath`, `Cursor`, `EndCard`, the slab frames `BrowserChrome`, `WindowChrome` and
+`PhoneFrame` (`Slab.tsx`), `BlockGlyph` and `AmbientBed`.
 
 ## Shots are components
 
-Each shot is customizable in layers, from least to most invasive; every primitive file has a *Customize* section:
-
-1. **Props with good defaults**: pose keys, `lead`, durations, a focus target, `depth`.
-2. **Content slots**: `children`, or named slots (`front`/`back`, `screen`, `hero`, `rows`), so any UI fits,
-   including another skill's component (a terminal screen) without this kit importing it.
-3. **Motion only**: `view(t, props) → { pose?, focus?, layers: { id, x, y, z?, rx?, ry?, rz?, opacity? }[] }` from
-   `<slug>.view.ts` is pure: reuse the motion with your own rendering, or audit it.
-4. **Copy and edit**: each file's header names the invariants to keep.
+Customize a shot in layers, least invasive first (each primitive file has a *Customize* section): **props** (pose
+keys, `lead`, durations, a focus target, `depth`); **content slots** (`children`, `front`/`back`, `screen`, `rows`:
+any UI, including another skill's terminal screen); **motion only** (the pure `view(t, props) → { pose?, focus?,
+layers }` in `<slug>.view.ts`, to render yourself or audit); **copy and edit** (each file's header names the
+invariants to keep).
 
 ## Visual guides
 
-Every primitive file opens with a thumbnail strip: three frames (start, middle, end) of the shot itself, played
-on a schematic placeholder interface, never a real product. Read the strip before the prose. Colours are roles:
-**blue** `#1f5cff` the subject, the thing in focus; **red** `#ff2a2a` what moves or changes (the new row, the typed
-text, the cursor; red wins when the subject is the mover); **yellow** `#ffd400` text placeholders; greys
-`#1c1c1e` `#2d2d2f` `#6b6b70` chrome and containers on the films' black. The guides are reproducible: `guides/`
-holds a Remotion source (`GuideRoot.tsx`, one composition per primitive, rendering `assets/shots` on
-`Placeholder.tsx` blocks) and `guides/render.mjs`, which renders them in a scratch project (never inside the
-skill) into `references/primitives/img/<slug>.webp`; its header has the steps. Add a guide with every new shot.
+Every primitive file opens with a strip of three frames (start, middle, end) of the shot on a schematic
+placeholder interface. Read it before the prose. **Blue** is the subject in focus; **red** what moves or changes
+(red wins when the subject is the mover); **yellow** text placeholders; greys chrome. `guides/render.mjs` re-renders
+the strips in a scratch project (its header has the steps); add one with every new shot.
 
 ## Workflow
 
-1. **Shape.** Pick a length (15, 30 or 45 s) and the masters (16:9, 9:16, or both; a 9:16 film is composed for
-   the tall frame, see below).
-2. **Surface.** Where does the product live? A browser (`BrowserChrome`), a desktop window (`WindowChrome`), a
-   phone (`PhoneFrame`, [phone-macro](references/primitives/phone-macro.md)), a terminal (`WindowChrome` +
-   [terminal-reveal](references/primitives/terminal-reveal.md)), or no frame at all once the viewer knows.
+1. **Shape.** Pick a length (15, 30 or 45 s) and the masters (16:9, 9:16, or both). Read
+   [references/recipes.md](references/recipes.md#aspect-ratios-and-916) when the master is 9:16: a vertical film
+   is composed for the tall frame, not cropped.
+2. **Surface.** A browser (`BrowserChrome`), a desktop window (`WindowChrome`), a phone
+   ([phone-macro](references/primitives/phone-macro.md)), a terminal
+   ([terminal-reveal](references/primitives/terminal-reveal.md)), or no frame once the viewer knows.
 3. **Depth language.** One per film: *tilted* (planes in 3D, depth of field: the 2026 default for UI), *flat*
    (face-on, push/pull and dimming: chat-on-black, third-party apps, websites), or *abstract* (white hairline
    diagrams, mono caps: features with no screen worth showing). Don't mix two in one scene.
 4. **Beat sheet.** Fill a template below with real product moments. One payoff per beat; the rest of the beat
    just happens.
-5. **Primitives.** Map each beat to a primitive from the index; read its file for parameters, usage and how to
-   customize it.
-6. **Build.** Shots in `<Series>`/`<Sequence>`, each on the shot clock; fonts bundled and loaded before the first
-   frame (see [references/style.md](references/style.md)); everything driven by the frame, nothing by state.
-7. **Check.** Render stills at the start, middle and end of every beat (`npx remotion still … --frame=N`), and
-   every 0.5 s across any span you reworked; frame 0 of each shot must already show motion. Watch the full film at
-   speed before polishing any one shot. Then run [Review your own cut](#review-your-own-cut) and fix what fails.
+5. **Primitives.** Map each beat to a primitive from the index and read its file.
+6. **Build.** Shots in `<Series>`/`<Sequence>`, each on the shot clock.
+7. **Check.** Render stills at the start, middle and end of every beat (`npx remotion still … --frame=N`); frame 0
+   of each shot must already show motion. Watch the full film at speed before polishing any one shot. Then read [references/review.md](references/review.md) before showing a
+   cut: ten checks, five of them computed by `motionReport()`; fix what fails.
 
-## House style (weighted to 2026)
+## House style (films observed Mar 2025 to Oct 2026)
 
-- **Black.** Pure `#000` for cards and abstract scenes, near-black `#0b0c0d` behind UI. No gradient backdrops, no
-  tinted grounds. Colour comes only from the product's UI: status icons, the primary button, mention tokens.
+- **Black.** `#000` for cards and abstract scenes, `#0b0c0d` behind UI. Colour comes only from the product's UI.
 - **Small type.** One grotesk, medium weight, sentence case, 4-6% of frame height for titles; monospace caps with
-  wide tracking for system and agent voices. Never bold display type except one kinetic moment per film.
-- **Let things exist.** A teaser glimpses; it doesn't explain. Most of the film is the product simply happening:
-  rows arriving, a window passing, a line half out of frame. Only a beat's payoff must read, and even a payoff can
-  end up a glimpse. Emphasis is a budget: one or two racks in a 30 s film, at most one macro, at most one whip.
-  Never add a cut, a hold or a reframe only to make a string readable.
+  wide tracking for system and agent voices.
+- **Let things exist.** A teaser glimpses; it doesn't explain. Most of the film is the product simply happening.
+  Only a beat's payoff must read. Emphasis is a budget: one or two racks in a 30 s film, at most one macro, at most one whip.
 - **One move per shot, on its own clock.** Each shot opens already moving and holds one continuous move (a drift,
-  an [orbit](references/primitives/camera-orbit.md), a pull-back) that never stops, starts, reverses or redirects
-  in view to land on a beat. Beats happen inside the frame while the camera keeps going. Every object makes one
-  move too: a window that slides in, then pans, then reframes has made three. Cut when the story moves on, not
-  every 2-4 s; a long shot with only a slight drift is fine when the action carries it. Break this rarely, on
-  purpose. In code: the shot clock, linear moves or `glide()` through keys (`assets/path.ts`), never an ease from
-  rest at a shot's start ([Cut into motion](#cut-into-motion)).
+  an [orbit](references/primitives/camera-orbit.md), a pull-back) that never stops, starts or redirects in view to
+  land on a beat. Beats happen inside the frame while the camera keeps going. Every object makes one move too: a
+  window that slides in, then pans, then reframes has made three. Cut when the story moves on, not every 2-4 s.
 - **Panels are slabs, not paper.** A window, card or phone in 3D shows a thin edge, a bright bevel line and a muted
   body (`depth: 'sm' | 'md' | 'lg'` on the kit's frames, 8 px by default; `assets/Slab.tsx` for any card).
-- **Rhythm.** Variety comes from the action and from the next shot, not from a wide → close → macro plan inside
-  one. Repetition proves things (three near-identical replies say "it keeps working").
-- **No captions, no voice-over.** All copy is on screen and short. Music-led or near silent.
-- **End.** Either the name resolving over the last shot as it fades (teasers, shorts: the windows keep their own
-  trajectories, nothing lifts or settles), or fade to black and separate cards (launch films): feature →
-  availability → lockup. 3-4 s of a short, 7-10 s of a 30 s launch.
-- **Evolution.** 2025 was flat and face-on: scale push/pull, crops, dim-the-rest, cursor walkthroughs, 43-67 s.
-  Late 2025 brought tilt-shift planes and focus bands. 2026 is tilted 3D planes with real depth of field, white
-  hairline diagrams in mono caps for abstract features, 17-40 s films, and (newest) plainer chat-on-black with
-  zero chrome. Details in [references/style.md](references/style.md).
+- **Rhythm.** Variety comes from the action and the next shot. Repetition proves things (three near-identical
+  replies say "it keeps working"). All copy is on screen and short; music-led or near silent.
+- **End.** The name over the last shot as it fades (teasers: 3-4 s), or black and separate cards (launch films:
+  feature → availability → lockup, 7-10 s of 30).
+- **Evolution.** 2025 was flat and face-on; 2026 is tilted 3D planes with real depth of field, and the October
+  2026 film is plain chat-on-black. Palette, type sizes, motion curves and pacing numbers are in
+  [references/style.md](references/style.md).
+
+### Banned
+
+- Gradient or tinted grounds; coloured (tinted) glows.
+- Bold display type (except one kinetic moment per film), or all-caps sans.
+- Captions or voice-over.
+- Bounce on titles, cards or lockups (overshoot only for physical pops: glass controls, status icons).
+- An ease from rest at a shot's start (`EASE.drift` only for a film's very last move).
+- Reversals, or a second move per object in a shot (break this rarely, on purpose, and name it in the script).
+- A focus rack per row.
+- A cut, hold or reframe only to make text readable.
+- A lift or settle in the last 2 s.
 
 ## Primitive index
 
@@ -172,14 +166,12 @@ skill) into `references/primitives/img/<slug>.webp`; its header has the steps. A
 | Devices & integrations | Window chrome | Browser, desktop and phone frames from real point sizes, as slabs | [window-chrome](references/primitives/window-chrome.md) |
 | | Phone macro | Tilted macro over a phone screen; glass pops | [phone-macro](references/primitives/phone-macro.md) |
 | | Two-app split | Light partner half, dark half, synced fields | [two-app-split](references/primitives/two-app-split.md) |
-| Sound | Ambient bed | A low, steady recorded drone under the whole film, with fades (`AmbientBed`); `scripts/fetch-ambient.mjs` finds one | [ambient-bed](references/primitives/ambient-bed.md) |
+| Sound | Ambient bed | A low recorded drone under the whole film (`AmbientBed`); `scripts/fetch-ambient.mjs` finds one | [ambient-bed](references/primitives/ambient-bed.md) |
 
 ## Compose a film
 
-Each line is a beat: seconds, what happens, the primitive. Swap in your product's real moments; keep the shape.
-Beats are what happens in the frame; camera moves run on their own timing across them (a move doesn't start or
-stop on a beat). These sheets are launch-film cuts, a payoff per beat; for a teaser, let half the beats be
-glimpses.
+Each line is a beat: seconds, what happens, the primitive. Swap in your product's real moments. Camera moves run
+across beats, never starting or stopping on one. For a teaser, let half the beats be glimpses.
 
 **15 s (a short, one feature)**
 - 0-1 fade up on a tilted plane already moving · [tilted-plane](references/primitives/tilted-plane.md) + [depth-of-field](references/primitives/depth-of-field.md)
@@ -196,36 +188,9 @@ glimpses.
 - 20-21 dim to black, a beat of black · [blur-through](references/primitives/blur-through.md)
 - 21-30 feature (1.8 s) → "Now available" (1.8 s) → lockup (4-5 s) · end-card
 
-**45 s (a bigger feature, two chapters)**
-- 0-10 abstract establish: the idea as a diagram · [orbit-ring](references/primitives/orbit-ring.md) / [converging-strands](references/primitives/converging-strands.md) / [dial-carousel](references/primitives/dial-carousel.md)
-- 10-12 chapter title in mono caps, dissolving into the next shot · [title-card](references/primitives/title-card.md)
-- 12-30 the product: ask → work → result as in the 30 s film, cut tighter
-- 30-35 breadth: variants in depth or a question swap montage · [depth-stack](references/primitives/depth-stack.md) / prompt-type-send variation
-- 35-37 tagline or typed product name · title-card / [terminal-title](references/primitives/terminal-title.md)
-- 37-45 availability → lockup · end-card
-
-Full worked films (a web app's 30 s launch with CLI, mobile, website and desktop variants, an abstract 40 s
-film, and a 9:16 teaser) are in [references/recipes.md](references/recipes.md).
-
-## Aspect ratios and 9:16
-
-The films are 16:9, with a few cinematic ≈2:1 masters and two 4:3; none are vertical. Compose 16:9 with the
-subject in the centre 60% so it survives crops. For 9:16 (1080 × 1920):
-
-- **Compose for the tall frame, don't crop a wide one.** A 9:16 film is its own composition: pick shots for it.
-  Tilted planes overflow every edge anyway: keep the plane and re-aim the camera.
-- **Narrow, page-like windows.** A 120- or 144-column terminal shrunk to fit looks silly. Crop each window to the
-  rows and columns in play ([window-chrome](references/primitives/window-chrome.md), *Crop to the action*) so it
-  reads as a page, about 1:1.2 to 1:1.6.
-- **Overlap like paper.** "Stacked" means paper on paper, not one above the other. Two windows overlap a lot: the
-  front one large, covering most of the back one; stacked windows the same size, differing only by depth
-  ([paper-stack](references/primitives/paper-stack.md)). Crop away empty real estate before shrinking anything.
-- **Use the height for travel**: the camera moves down or up a window, or past one window to the next
-  ([travel-through](references/primitives/travel-through.md)).
-- **Stack text with the picture.** The headline goes under or over the plane (upper or lower third), not on it.
-- **Size by width.** Titles at 6-8% of frame *width* (≈3.5-4% of height); the end lockup about 35-40% of width.
-- **Safe zones.** Keep text out of the top 12%, the bottom 20% and the right 12% (platform UI covers them).
-- **Shorter.** 12-20 s; cut the second chapter, keep the ask → result → end card spine.
+Read [references/recipes.md](references/recipes.md) for a 45 s film (the two-chapter beat sheet), for 9:16, or
+for a full worked film: a web app's 30 s launch with CLI, mobile, website and desktop variants, an abstract 40 s
+film, a 9:16 teaser, and the composition skeleton.
 
 ## Honesty
 
@@ -238,64 +203,18 @@ subject in the centre 60% so it survives crops. For 9:16 (1080 × 1920):
 
 ## Study a film yourself
 
-To learn a reference film's cut or extend this kit, read its storyboard (YouTube's scrub-bar thumbnails, about one
-frame a second) with `scripts/fetch-storyboard.py`: the steps, the shot-table format and the rules for keeping
-someone else's footage local are in [references/study.md](references/study.md).
-
-## Review your own cut
-
-Before showing a cut, run this on it and fix what fails. Checks 1-3, 6 and 7 are computed: write the composition so
-everything a frame shows comes from pure functions, one `view(t)` per shot (the shots' own, or your
-`frameView(t) → { pose, focus, layers }`), and run `motionReport(view, { frames, fps, lead, beats })` from
-`assets/audit.ts` on each (in node, or in `calculateMetadata`). `formatReport()` prints the numbers: "the window
-waits for the camera" becomes `FAIL static: object "window" is static while the camera moves`.
-
-Give each layer a `kind`. `object` (the default: a window, card, phone) must keep moving through the shot.
-`reveal` (a row, word, chip) arrives and may rest. `stepped` is for content that changes in discrete steps, such as a
-recorded terminal screen (a 30 Hz take played at 60 fps), where every new screen would count as one more move.
-Encode it as a field that changes on each step, for example `{ id: 'screen', kind: 'stepped', x: indexOfShownFrame }`.
-It skips the move, velocity and rest checks. Instead, `hold` fails it when it shows one step for longer than
-`maxHold` ms (default 120; set it per layer or in the options). A `stepped` layer counts as content for
-`content-paused`. `audit.ts` imports `./path`, so keep it next to `path.ts` (as `cp -R assets src/kit` does).
-
-1. **Shots that start from rest.** `start-at-rest` / `end-at-rest`: the camera's or an object's speed on the first
-   or last frame is under 5% of its peak (an ease from rest, an approach with no drift). Fail, unless it is the
-   film's last frame. `content-paused` / `static`: no reveal or stepped layer in flight in the first 0.1 s, or an
-   object parked while the camera moves: the paused-scene bug. `hold`: a `stepped` layer (a replayed screen) holds
-   one step longer than `maxHold` (120 ms by default), so it reads as a freeze.
-2. **Direction changes.** `reversal`: a velocity sign change in any camera field or object path. Fail unless the
-   script names it as the one exception.
-3. **Moves per object per shot.** `moves`: runs of motion separated by stillness. More than one is a fail. Not
-   applied to `stepped` layers: their steps are judged by `hold` instead.
-4. **Racks.** The report counts focus moves (`focus.racks`, `focus.travel`): more than one per shot, or about
-   three per 30 s, needs a payoff named for each.
-5. **Emphasis budget.** Count macros, push-ins on a payoff, whips and holds. Name each one's payoff; cut any that
-   only make a string readable.
-6. **Rigid groups.** `rigid`: two layers whose per-frame deltas are equal on every frame move as one; give each
-   its own path.
-7. **Timed to the edit.** `camera-on-beat`: pass the beats' times as `beats` and the report fails any change in
-   the camera's move (`kinks`, where a key bends it) within two frames of one. Move the key off, or justify it.
-8. **Dead time.** List every stretch where nothing new appears for more than about 0.6 s outside a payoff, and
-   trim it. Shorter is better: look for cuts every round, unasked.
-9. **9:16 composition.** Windows narrow and page-like? Do they overlap? Does the front window cover most of the
-   back one? Are stacked windows the same size? Any empty window area that could be cropped?
-10. **End.** Does anything lift, settle or turn in the last two seconds? Is there a card the film didn't need?
+Read [references/study.md](references/study.md) when you want to learn a reference film's cut or add a primitive:
+it reads a film's storyboard (YouTube's scrub-bar thumbnails, about one frame a second) with
+`scripts/fetch-storyboard.py`, and has the shot-table format and the rules for keeping someone else's footage local.
 
 ## Pitfalls
 
-- **Everything is a highlight.** A rack on every row, a push-in on every payoff, a cut per beat and a card per
-  idea make a film where nothing stands out. Let most things exist; spend emphasis on one or two moments.
-- **Eased from rest.** An ease-in-out from one pose to the next starts every shot at zero speed and settles at
-  its end; `interpolate` with one easing over several keys stops at every key; `interpolate(frame, [0, n], ...,
-  { ...clamp, easing })` starts every object at rest on the cut. Use the shot clock, linear moves, `glide()`
-  through keys and `approach()` plus a drift for arrivals (`assets/path.ts`); keep `EASE.drift` for a film's very
-  last move.
+- **Eased from rest, in disguise.** `interpolate` with one easing over several keys stops at every key. Use
+  linear moves, `glide()` through keys and `approach()` plus a drift for arrivals (`assets/path.ts`).
 - **Seams on fractional grids.** Block and box-drawing characters rendered as glyphs on a 13.2 px cell (or any
   scaled plane) leave hairlines between cells. Draw them as rects with ~0.6 px bleed (`assets/BlockGlyph.tsx`).
-- **Depth of field costs.** It renders the scene twice plus a big blur: 2-3× the render time. One band per frame,
-  blur under 14 px, no nested bands, and render with `--concurrency` tuned to memory.
-- **Fonts must be bundled.** Load local woff2 files with `@remotion/fonts` `loadFont()` behind `delayRender()`;
-  a render must never depend on installed fonts. Turn ligatures off for code and terminals.
+- **Depth of field costs.** It renders the scene twice plus a blur: 2-3× the render time. One band per frame,
+  blur under 14 px, no nested bands, nothing that differs between the two copies; tune `--concurrency` to memory.
 - **Planes behind the camera.** A plane any part of which comes closer than the `perspective` distance is dropped
   whole by Chrome. Size rotating planes to their content, not the frame.
 - **Flattening.** `filter`, `mask`, `opacity < 1` or `overflow: hidden` on a `preserve-3d` element flattens its
@@ -303,6 +222,4 @@ It skips the move, velocity and rest checks. Instead, `hold` fails it when it sh
   put depth of field and fades on wrappers above the perspective container.
 - **Blur rims.** A blurred full-frame layer pulls transparency in at the frame edge; keep the black ground on an
   unfiltered parent.
-- **Frame purity.** No CSS transitions or animations, no `Math.random()` (use `random(seed)`), no state that
-  differs between the two copies of a depth-of-field scene. `interpolate` input ranges must strictly increase.
 - **Scale and sharpness.** Zooming a 1× UI past ~3× softens text; build the UI at 2× and zoom less.

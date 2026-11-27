@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.1.0 (2026-11-27)
+
+Docs and hygiene. No API changes: every component, shot, `view()` and audit option is as in 2.0.0.
+
+- **Loopholes closed.** Every place that allows `lead={0}` (SKILL.md and eight primitive files) now says: if you
+  pass it, name the one thing the viewer must see begin; everything else in the shot keeps the default lead.
+  `motionReport()` is described as a floor (a 1 px drift passes it, so does a `stepped` layer over an unchanging
+  screen); the test is whether a still of frame 0 looks like a frame from the middle of a move. The dead-time
+  check now stops trimming before it cuts into a payoff.
+- **Banned list.** The house "never" rules are one `### Banned` list in SKILL.md; duplicates removed from the
+  SKILL.md prose and `references/style.md` (which keeps the positive numbers).
+- **Description** rewritten to open with its triggers, with a negative trigger (not for recording a real terminal,
+  which is remotion-terminal-replay, data visualisation, talking-head or non-software video); `plugin.json`
+  matches it.
+- **SKILL.md slimmed** from about 4,000 to about 2,750 words. "Review your own cut" moved to the new
+  `references/review.md`; "Aspect ratios and 9:16" and the 45 s beat sheet moved to `references/recipes.md`, each
+  with a pointer saying when to read it. Pitfalls a Remotion model already knows (frame purity, `Math.random`,
+  bundled fonts, increasing input ranges) cut.
+- **Frontmatter**: `license: MIT` and a `compatibility` line (Remotion 4, node 18+ / 22.18+ for tests, python3,
+  ffmpeg and unzip); a `Last reviewed` comment.
+- Contents lists in `references/recipes.md`, `references/style.md` and `references/primitives/window-chrome.md`.
+- `scripts/fetch-ambient.mjs --help` prints its header.
+- Time-relative wording ("weighted to 2026", "(newest)") replaced with fixed dates.
+
 ## 2.0.0
 
 Shots you can trust: every shot is a component that cuts in already in motion, and an audit proves it.

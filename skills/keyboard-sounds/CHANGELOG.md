@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.0 (2026-11-27)
+
+Documentation and metadata only. No API changes: the assets, CLIs, flags and `keys.json` schema are as in 2.0.0.
+
+- The description puts its triggers first and adds a negative trigger (not for UI click or notification sounds,
+  music, or model-output streaming effects); `plugin.json`'s description matches it.
+- `SKILL.md` frontmatter adds `license: MIT` and a `compatibility` line (Node.js 18+ and ffmpeg for `cut-pack.mjs`,
+  Node.js 22.18+ for `mix-keys.mjs` and the tests, `@remotion/media` for the Remotion adapter), plus a
+  `Last reviewed: 2026-11-27` comment.
+- `## Notes` is now `## Gotchas`, one trap per bullet with its reason, and covers silent clips.
+- The opening paragraph is shorter; the typing-speed table is unchanged.
+- The skill directory is described as the directory `SKILL.md` was loaded from (`${CLAUDE_PLUGIN_ROOT}` in a Claude
+  Code plugin).
+- `references/api.md` has a Contents list.
+
 ## 2.0.0
 
 A clean API break: keyboard-sounds is now a framework-free utility with Remotion as one of two adapters. No

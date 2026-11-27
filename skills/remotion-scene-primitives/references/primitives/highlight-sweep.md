@@ -36,6 +36,8 @@ import { ParseHighlight } from './kit/shots/highlight-sweep';
 **Customize.**
 1. *Props:* `start` and `stagger` (shot-clock seconds), `wipe` (0.3 s), `color`, `lead` (1 s: the sweep is under
    way at the cut; `lead={0}` when the first bar is the beat), `clock`, `style`.
+   If you pass `lead={0}`, name the one thing the viewer must see begin; everything else in the shot keeps the
+   default lead.
 2. *Slots:* `runs` are the text; `renderRun` draws a run yourself (a diff line, a code token, a selected row) with
    the bar still behind it.
 3. *Motion only:* `view(t, props)` in `highlight-sweep.view.ts` gives each bar as a reveal whose `scale` is its

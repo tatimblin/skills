@@ -36,6 +36,8 @@ import { DimTheRest } from './kit/shots/dim-the-rest';
 **Customize.**
 1. *Props:* `dimTo` (0.28), `rise`, `entry` (0.4 s), `dim` (0.3 s), `blur` on a dimmed layer, `lead` (1 s;
    `lead={0}` when the first layer arriving is the beat), `clock`, `background`.
+   If you pass `lead={0}`, name the one thing the viewer must see begin; everything else in the shot keeps the
+   default lead.
 2. *Slots:* each layer's `node` is any UI, positioned by its own absolute content so the layers overlap in place.
 3. *Motion only:* `view(t, props)` in `dim-the-rest.view.ts` gives each layer as a reveal (rise and opacity);
    `dimAt(t, i)` its dim, for a blur or scale of your own.

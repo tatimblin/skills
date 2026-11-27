@@ -1,19 +1,26 @@
 # Recording Claude Code
 
 `scripts/claude-code.mjs` is a thin layer over the Take API for stories that run `claude` in a pane. Observed on
-Claude Code 2.1.332; the screen changes between versions, so check the regexes against a fresh take when a wait
+Claude Code 2.1.332 (2026-11-25); the screen changes between versions, so check the regexes against a fresh take when a wait
 times out (the error prints the pane).
+
+- [Start it](#start-it): config, trust, ready, pane size
+- [Typing into it](#typing-into-it): slash commands, menus, pastes, permission prompts, cards
+- [Waiting on it](#waiting-on-it): busy, spinners, model turns
+- [Leaving it](#leaving-it)
+- [The preset scrub](#the-preset-scrub)
 
 ## Start it
 
-```js
-import { ready, slash, quit, BUSY, decline, waitThrough } from '/path/to/remotion-terminal-replay/scripts/claude-code.mjs';
+A story gets the module as `helpers.cc` from `take.mjs run` (no import path to resolve):
 
+```js
 export const config = {
   record: false,                                   // don't film the start-up
   sessions: { main: { size: '144x36', cwd, cmd: ['claude'] } },   // wide enough for the full plan
 };
-export default async (take) => {
+export default async (take, { cc }) => {
+  const { ready, slash, quit } = cc;
   await ready(take, 'main');                       // trust dialog answered, prompt up
   await take.record();
   await take.waitPaint('main');

@@ -9,7 +9,7 @@ Reveals & streams · shot: `assets/shots/chat-stream.tsx` (`ChatStream`)
 **Looks like.** A bare chat column, no window, no sidebar, no backdrop, face-on and still, on near-black with lots
 of negative space. Each new reply first appears as a dim, blurred ghost, then sharpens, while the stack eases up
 to keep the newest message at the same height. Three near-identical replies, about 3 s apart, prove that the
-thing keeps working on its own. The newest film in the set is this plain.
+thing keeps working on its own. The last film observed (Trigger Loops from GitHub, Oct 2026) is this plain.
 
 **Use when.** Messaging and chat features, chat integrations, support inboxes, automations that post repeatedly,
 any "it keeps working" story.
@@ -42,6 +42,8 @@ import { ChatStream } from './kit/shots/chat-stream';
    (0.6 s), `drift` (the stack's own slow climb, 8 px/s, so it never parks between replies), `lead` (1 s: the
    first reply is mid-entry at the cut; `lead={0}` when the first message appearing is the beat), `clock`, `left`,
    `width`, `background`.
+   If you pass `lead={0}`, name the one thing the viewer must see begin; everything else in the shot keeps the
+   default lead.
 2. *Slots:* each message's `node` is any UI: a bubble, a card with an unfurl, a posted command.
 3. *Motion only:* `view(t, props)` in `chat-stream.view.ts` gives the stack as an object layer (one carried move)
    and each message as a reveal (`opacity` 0.3 → 1; blur follows it).

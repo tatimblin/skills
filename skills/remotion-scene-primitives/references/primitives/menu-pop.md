@@ -31,6 +31,8 @@ import { MenuPick } from './kit/shots/menu-pop';
 **Customize.**
 1. *Props:* `pick`, `rowH`, `openAt` and `pickAt` (shot-clock seconds; by default the menu is opening at the cut,
    `lead={0}` with `openAt` > 0 when the open is the beat), `lead`, `width`, `clock`.
+   If you pass `lead={0}`, name the one thing the viewer must see begin; everything else in the shot keeps the
+   default lead.
 2. *Slots:* `items` are any nodes (icon, label, shortcut).
 3. *Motion only:* `view(t, props)` in `menu-pop.view.ts` gives the menu's and the highlight's reveal layers,
    `open` and `picked`.

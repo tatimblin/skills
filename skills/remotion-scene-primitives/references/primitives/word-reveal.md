@@ -31,6 +31,8 @@ import { WordReveal } from './kit/shots/word-reveal';
 1. *Props:* `start` and `stagger` (shot-clock seconds; by default the line is part-way through at the cut;
    `lead={0}` when the first word is the beat), `variant` ('dim' or 'rise'; rise is now critically damped, no dip
    after landing), `size`, `lead`, `clock`.
+   If you pass `lead={0}`, name the one thing the viewer must see begin; everything else in the shot keeps the
+   default lead.
 2. *Slots:* `text` is split on spaces; `word(w, i, p)` styles one word (the payoff in the product's colour).
 3. *Motion only:* `view(t, props)` in `word-reveal.view.ts` gives each word's arrival as a reveal layer.
 4. *Copy and edit:* one arrival per word; the header lists the invariants.

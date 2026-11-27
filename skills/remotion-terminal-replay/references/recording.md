@@ -3,6 +3,14 @@
 `scripts/take.mjs` drives real programs in a private tmux server and writes everything that happened to one
 `capture.jsonl`. A *story* is a small ESM file that says what to start and what to type.
 
+- [A story](#a-story): config, the default export, and the helpers `run` passes it
+- [The Take API](#the-take-api): every call
+- [The file](#the-file): what `capture.jsonl` holds
+- [tmux hygiene](#tmux-hygiene): the private server, size, environment
+- [The rhythm model](#the-rhythm-model): the typing presets
+- [Navigating a TUI](#navigating-a-tui): `take.nav` timing
+- [Waiting well](#waiting-well)
+
 ## A story
 
 ```js
@@ -29,6 +37,18 @@ export default async (take) => {
 
 ```bash
 node "$SKILL_DIR"/scripts/take.mjs run stories/hello.mjs --dir out/takes/hello   # --keep leaves tmux up to inspect
+```
+
+`run` calls the default export as `(take, helpers)`, and a function `config` as `config(helpers)`. `helpers` is
+`{ cc, explore, rhythm, skillDir }`: the `claude-code.mjs` module, `explore.mjs`'s `explore()`, the `rhythm.mjs`
+module and the skill's absolute path. Take them from there rather than importing from the skill, so the story
+works wherever the skill is installed:
+
+```js
+export default async (take, { cc, rhythm }) => {
+  await cc.ready(take, 'main');
+  console.log(rhythm.delays('git status\n').total);   // ms this line will take to type
+};
 ```
 
 The run prints `take ok: N frames, N keys, N markers, S s` and writes `capture.jsonl` and `run.json` (sizes,
@@ -91,39 +111,38 @@ is absent while the program hides the terminal cursor. Don't assume a program hi
 
 ## The rhythm model
 
-`scripts/rhythm.mjs` (and `assets/rhythm.ts`, the same algorithm) turns text into per-key gaps. It is fitted to the
-136M-keystrokes study (Dhakal et al., CHI 2018). Seeded: the same text and options always give the same rhythm
-(the seed defaults to the text). Everything is relative to **m**, the median gap between two letters, which the
-preset sets:
+`scripts/rhythm.mjs` (and `assets/rhythm.ts`, the same algorithm) turns text into per-key gaps. Both are vendored
+from keyboard-sounds, which owns the model: its SKILL.md and `references/mixing.md` hold the canonical typing-speed
+table and every pattern (hands, bigrams, boundaries, tempo). This is what a take needs. It is seeded: the same text
+and options always give the same rhythm (the seed defaults to the text). Everything is relative to **m**, the
+median gap between two letters, which the preset sets:
 
-| Preset | m | Heard (prose) | Sounds like | Thinking, typos |
+| Preset | m | Heard (prose) | Use it for | Thinking, typos |
 |---|---|---|---|---|
-| `considered` | 150 ms | ≈4.9 chars/s | composing a prompt | clause pauses 35%, 1 typo per 100 chars |
-| `fluent` (default) | 105 ms | ≈7.2 chars/s | a developer typing a command they know | 20%, 0.6 per 100 |
-| `fast` | 88 ms | ≈8.7 chars/s | the top few percent | 10%, 0.3 per 100 |
+| `considered` | 150 ms | ≈4.9 chars/s | a prompt being composed | clause pauses 35%, 1 typo per 100 chars |
+| `fluent` (default) | 105 ms | ≈7.2 chars/s | a command the person knows | 20%, 0.6 per 100 |
+| `fast` | 88 ms | ≈8.7 chars/s | the fastest a take should be typed | 10%, 0.3 per 100 |
 
 m never goes below 75 ms (≈10 chars/s, the edge of human). `cps` is still accepted as a base rate,
 `m = 1000 / (cps × 0.95)`; it is not the rate the viewer hears. To make a take faster than `fast`, don't raise the
 rate: speed the whole stretch up in the edit, uniformly, under a `SpeedBadge`.
 
-| Pattern | Behaviour |
-|---|---|
-| Gap | Ex-Gaussian, μ 0.59m σ 0.17m τ 0.55m (median m, ~9% of letter gaps over 2m), floored at 55 ms |
-| Hands | Alternating hands 0.93×, same hand 1.03×, same finger on another key 1.45×, a repeated letter 1.2× |
-| Words | Common bigrams 0.9×; letters inside familiar words (`the`, `git`, `npm`, `/help` …) 0.82×; rare bigrams, hashes, digits, unknown flags and unfamiliar path segments 1.4×; known flags (`-m`, `-rf`, `--help`) 0.9× |
-| Boundaries | Letter→space 0.92×; space→word 1.28×, 1.85× after `. , ; : ! ?`; capitals 2.3×, camelCase 1.9×; letter↔digit 2.2× (digit runs 1.2×); letter↔symbol 2.3× (2.8× shifted), symbol runs (`--`, `../`) 1.1× |
-| Tempo | Each line's tempo drifts by `exp(0.12·N)`; `correlation: 0.3` adds a gentle AR(1) within a line (off by default) |
-| Thinking | At word starts only: lognormal, median 700 ms (σ 0.5, capped at 2.5 s), at the preset's clause-start chance; `thinking: 0` turns it off |
-| Edges | A lead-in of max(300 ms, 2.5m) before each line's first key; Enter waits ~350 ms, ~700 ms after a line over 40 characters or a consequential one (`rm`, `push`, `--force` …) |
-| Typos | Per 100 characters (the preset's; `typos: 0` turns them off), never in a familiar word or flag: a neighbour key (60%, rows above and below too), a cross-hand transposition, an omission or a doubled letter; noticed 0–4 keys later, never past the word; ~3.2m to notice, Backspaces at ~145 ms, the retyped key at 1.65m, the next three at 1.13× |
-| Paste | No rhythm: `take.paste` |
+What the recorder sends because of the model:
+
+- **Typos are real keys.** At the preset's rate per 100 characters (`typos: 0` turns them off), never in a familiar
+  word or flag, the take types a slip and fixes it with real Backspaces a few keys later, so the screen and the
+  logged keys (`BSpace`) agree.
+- **Pauses.** Thinking pauses (median 700 ms, capped at 2.5 s) fall at word starts at the preset's chance
+  (`thinking: 0` turns them off). Each line's first key waits max(300 ms, 2.5m); Enter waits ~350 ms, ~700 ms after
+  a line over 40 characters or a consequential one (`rm`, `push`, `--force` …).
+- **Paste** has no rhythm: `take.paste`.
 
 `delays(text, opts)` returns `{ keys, gaps, why, total }`: `why[i]` names the patterns behind each gap, handy when a
-take reads wrong. `keys` holds every key really pressed, slips and `'\b'`s included, so the screen and the logged keys
-agree. `times(text, opts)` adds `t` (ms from the cue), `dwell` (press to release) and `shift`. `frames(text, start,
-fps, opts)` gives `{ at, text }` for a synthetic screen's `typed`. For key sounds under synthetic typing,
-keyboard-sounds' `typedStrokes(text, startFrame, fps, rhythm)` gives `KeyStroke`s from the same model.
-`node scripts/rhythm.mjs "git status\n" --preset fast --times` previews one.
+take reads wrong. `keys` holds every key really pressed, slips and `'\b'`s included. `times(text, opts)` adds `t`
+(ms from the cue), `dwell` (press to release) and `shift`. `frames(text, start, fps, opts)` gives `{ at, text }`
+for a synthetic screen's `typed`. For key sounds under synthetic typing, keyboard-sounds' `typedStrokes(text,
+startFrame, fps, rhythm)` gives `KeyStroke`s from the same model. `node scripts/rhythm.mjs "git status\n" --preset
+fast --times` previews one.
 
 ## Navigating a TUI
 

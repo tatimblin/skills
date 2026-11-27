@@ -1,8 +1,18 @@
 # Style reference
 
 The numbers below come from 26 launch films published between March 2025 and October 2026, sampled at one frame
-per second (so durations are ±0.5 s and angles ±5-10°), weighted toward the newest. `assets/tokens.ts` holds the
-same values as code.
+per second (so durations are ±0.5 s and angles ±5-10°), weighted toward the 2026 films. `assets/tokens.ts` holds
+the same values as code. The house bans (grounds, glows, type, bounce, motion) are one list in SKILL.md, *Banned*;
+this file holds the positive numbers.
+
+## Contents
+
+- [Palette](#palette)
+- [Type](#type)
+- [Motion vocabulary](#motion-vocabulary)
+- [Pacing](#pacing)
+- [End cards](#end-cards)
+- [How the style moved, 2025 → 2026](#how-the-style-moved-2025--2026)
 
 ## Palette
 
@@ -19,8 +29,8 @@ same values as code.
 
 - **Colour is meaning.** Only the product's own UI carries hue: status (green done, yellow in progress, red bug or
   removed), the primary button, mention tokens, a status dot on a mono label. Abstract scenes are pure greyscale.
-  Emphasis comes from brightness, focus and motion, never from a coloured ground.
-- **Light is white.** Glows, comet heads, streaks and sheens are white at low alpha (6-13%), never tinted.
+  Emphasis comes from brightness, focus and motion.
+- **Light is white.** Glows, comet heads, streaks and sheens are white at low alpha (6-13%).
 - **Light theme** (2025 only, and partner apps that are light): `#f4f4f4`-`#fafafa` ground, `#1a1a1a` text,
   flat and face-on, soft shadows (`0 8px 24px rgba(0,0,0,.06)`).
 
@@ -39,7 +49,7 @@ Sizes as a fraction of frame height `H` for 16:9 (H = 1080). For 9:16, use the s
 
 - **Two voices.** Human and narration in the grotesk; system, agent and diagram labels in mono caps. The agent's
   own replies can be large monospace to separate machine from person.
-- **Never** bold display headlines, all-caps sans, or more than one line of copy competing in a frame.
+- **One line of copy** in a frame at a time; no second line competing with it.
 - **Bundled fonts.** Ship the woff2 files (Inter and JetBrains Mono are SIL OFL) and load them before render:
 
 ```tsx
@@ -74,8 +84,7 @@ and list them after the main family in the stack.
 | Typing | a person: ≈6.5-7 effective chars/s (`keyboard-sounds`' `fluent`, the default); ≈4.5-5 composing a prompt (`considered`), ≈8 for a fast typist (`fast`); above about 10 is not human. Caret solid while typing, 1 Hz blink idle | seeded jitter. 12-20 chars/s only for a stylised title or URL type-on, never shown as someone typing. To make typing quicker, cut the middle of the line or speed the whole take up under a speed badge, never raise the rate |
 | Stagger | rows 0.12-0.25 s; words 0.12 s; blocks 0.8-1.2 s; events 0.7-1.5 s; replies ≈3 s | |
 
-No bounce on titles, cards or lockups. Overshoot is reserved for physical things popping (glass controls,
-status icons).
+Overshoot is reserved for physical things popping (glass controls, status icons).
 
 **3D angles.** UI sheet: rotateX 15-35°, rotateY ±10-20°, rotateZ -3 to -20°. Lying flat (a window, a
 document): rotateX 50-58°, rotateZ about -30°. Floor or dial: rotateX 60-70°. Perspective 900-2200 px. If you cut between two
@@ -133,7 +142,7 @@ the demo. A two-tone tagline (statement white, availability grey on the line bel
 | Early 2025 | Sub-teams, Pulse, Customer requests, For Agents | Flat and face-on. Motion is scale push/pull, crops and vertical drift; dim-the-rest instead of cuts; cursor walkthroughs; word-by-word headlines; some light-theme editorial films. 33-67 s. |
 | Mid-late 2025 | Product Intelligence, Cursor, Sentry + Cursor, Copilot, Slack agent, Codex | Tilt-shift arrives: UI on tilted planes with a narrow focus band, the band following a growing feed in one take. Partner lockups. Stylised one-offs (a retro glowing-wireframe CRT). 16-35 s. |
 | 2026 | Reviews, Agent, Releases, Code Intelligence, Diffs, Loops, Coding Sessions mobile, Loops updates, Coding environments | Tilted 3D planes at steeper angles with real depth of field as the default container for UI. Features without a screen become white-hairline diagrams with mono-caps labels (orbit rings, dials, converging strands) and a comet or bead as the only light. Mono `NAME█ → AVAILABLE NOW█` end cards. Cut-free sections (card cascades, dial whips). ≈2:1 and 4:3 masters appear. 17-40 s. |
-| Oct 2026 (newest) | Trigger Loops from GitHub | The plainest yet: a bare chat face-on on near-black, no chrome, no 3D, a 7 s typed prompt, three blur-in replies, then name → "Now available" → lockup. |
+| Oct 2026 | Trigger Loops from GitHub | The plainest yet: a bare chat face-on on near-black, no chrome, no 3D, a 7 s typed prompt, three blur-in replies, then name → "Now available" → lockup. |
 
-Read it as: the container got more cinematic through 2026 while the content got quieter, and the newest film
-shows that a plain, honest chat with good timing is as current as a tilted plane.
+Read it as: the container got more cinematic through 2026 while the content got quieter, and the October 2026 film
+(the last one observed) shows that a plain, honest chat with good timing is as current as a tilted plane.

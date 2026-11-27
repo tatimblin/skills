@@ -4,6 +4,7 @@
  * and put the pick into the video project, loudness-matched and ready for <AmbientBed>.
  *
  *   node fetch-ambient.mjs --list                         the known free packs, their sizes and terms
+ *   node fetch-ambient.mjs --help                         this text
  *   node fetch-ambient.mjs fetch PACK [--cache DIR]       download + unzip a pack (skips one already fetched)
  *   node fetch-ambient.mjs rank [--cache DIR] [--dir DIR] [--top N] [--seconds S]
  *                                                         score every audio file under the cache (or any folder)
@@ -39,6 +40,10 @@ const PACKS = {
 const AUDIO = /\.(wav|mp3|aiff?|flac|ogg|m4a)$/i;
 
 const args = process.argv.slice(2);
+if (args.includes('--help') || args.includes('-h')) {
+  console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('*/')[0].replace(/^#!.*\n\/\*\*\n?/, '').replace(/^ \* ?/gm, '').trimEnd());
+  process.exit(0);
+}
 const opt = (flag, fallback) => {
   const i = args.indexOf(flag);
   if (i === -1) return fallback;

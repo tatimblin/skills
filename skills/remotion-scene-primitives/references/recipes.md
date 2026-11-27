@@ -1,7 +1,16 @@
 # Recipes
 
-Three complete films as beat lists, plus the composition skeleton they share. Times in seconds at 30 fps. Product
+Three complete films as beat lists, the 45 s beat sheet, the 9:16 rules, and the composition skeleton they share. Times in seconds at 30 fps. Product
 names and copy are placeholders: put your product's real screens and lines in their place.
+
+## Contents
+
+- [1. A web app's feature launch, 30 s, 16:9 (tilted)](#1-a-web-apps-feature-launch-30-s-169-tilted)
+- [2. An automation feature, 40 s, 16:9 (abstract)](#2-an-automation-feature-40-s-169-abstract)
+- [3. A 9:16 teaser, 34 s (tilted, two windows)](#3-a-916-teaser-34-s-tilted-two-windows)
+- [Beat sheet: 45 s](#beat-sheet-45-s)
+- [Aspect ratios and 9:16](#aspect-ratios-and-916)
+- [Composition skeleton](#composition-skeleton)
 
 ## 1. A web app's feature launch, 30 s, 16:9 (tilted)
 
@@ -80,6 +89,38 @@ Keep all text out of the top 12%, bottom 20% and right 12%. For a mobile app the
 [phone-macro](primitives/phone-macro.md) and travel down the screen. Render both masters from one `Root.tsx`, one
 `<Composition>` each, sharing scene components and passing the frame size through `useVideoConfig()`; give the
 vertical one its own shots, not film 1's re-aimed.
+
+## Beat sheet: 45 s
+
+A bigger feature, two chapters. Each line is a beat: seconds, what happens, the primitive (the 15 s and 30 s
+sheets are in SKILL.md).
+
+- 0-10 abstract establish: the idea as a diagram · [orbit-ring](primitives/orbit-ring.md) / [converging-strands](primitives/converging-strands.md) / [dial-carousel](primitives/dial-carousel.md)
+- 10-12 chapter title in mono caps, dissolving into the next shot · [title-card](primitives/title-card.md)
+- 12-30 the product: ask → work → result as in the 30 s film, cut tighter
+- 30-35 breadth: variants in depth or a question swap montage · [depth-stack](primitives/depth-stack.md) / prompt-type-send variation
+- 35-37 tagline or typed product name · title-card / [terminal-title](primitives/terminal-title.md)
+- 37-45 availability → lockup · [end-card](primitives/end-card.md)
+
+## Aspect ratios and 9:16
+
+The films are 16:9, with a few cinematic ≈2:1 masters and two 4:3; none are vertical. Compose 16:9 with the
+subject in the centre 60% so it survives crops. For 9:16 (1080 × 1920):
+
+- **Compose for the tall frame, don't crop a wide one.** A 9:16 film is its own composition: pick shots for it.
+  Tilted planes overflow every edge anyway: keep the plane and re-aim the camera.
+- **Narrow, page-like windows.** A 120- or 144-column terminal shrunk to fit looks silly. Crop each window to the
+  rows and columns in play ([window-chrome](primitives/window-chrome.md), *Crop to the action*) so it
+  reads as a page, about 1:1.2 to 1:1.6.
+- **Overlap like paper.** "Stacked" means paper on paper, not one above the other. Two windows overlap a lot: the
+  front one large, covering most of the back one; stacked windows the same size, differing only by depth
+  ([paper-stack](primitives/paper-stack.md)). Crop away empty real estate before shrinking anything.
+- **Use the height for travel**: the camera moves down or up a window, or past one window to the next
+  ([travel-through](primitives/travel-through.md)).
+- **Stack text with the picture.** The headline goes under or over the plane (upper or lower third), not on it.
+- **Size by width.** Titles at 6-8% of frame *width* (≈3.5-4% of height); the end lockup about 35-40% of width.
+- **Safe zones.** Keep text out of the top 12%, the bottom 20% and the right 12% (platform UI covers them).
+- **Shorter.** 12-20 s; cut the second chapter, keep the ask → result → end card spine.
 
 ## Composition skeleton
 

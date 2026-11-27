@@ -58,4 +58,4 @@ div keeps `transform-style: preserve-3d`; a `filter` or `opacity < 1` on it flat
 
 **Pairs with.** [lift-to-tagline](lift-to-tagline.md), [end-card](end-card.md).
 
-**Seen in.** [Coding environment updates @ 0:00-0:10](https://www.youtube.com/watch?v=G2GCo77h5is&t=0s) (web app → Go backend → data service), the newest example of a cut-free product section.
+**Seen in.** [Coding environment updates @ 0:00-0:10](https://www.youtube.com/watch?v=G2GCo77h5is&t=0s) (web app → Go backend → data service), a 2026 example of a cut-free product section.

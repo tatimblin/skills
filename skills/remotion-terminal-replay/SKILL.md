@@ -1,23 +1,23 @@
 ---
 name: remotion-terminal-replay
-description: Records real terminal sessions (any CLI or Claude Code) in a private tmux server, typed with a seeded human rhythm, scrubs identity and secrets out of the capture and audits it, then replays it frame-exact in Remotion with an edit decision list that cuts or speeds up waiting honestly, a terminal screen, a speed badge and the logged keys as W3C key codes. Use when a video should show a real terminal or Claude Code session instead of a mock-up, when asked to "record a take", "replay a tmux session", "cut model time" or "type like a human", or when scrubbing a terminal recording before publishing.
+description: Use when a Remotion video should show a real terminal or Claude Code session instead of a mock-up, when recording a CLI demo for Remotion, when asked to "record a take", "replay a tmux session", "capture a terminal for a video", "cut model time" or "type like a human" in a video, or when scrubbing a terminal recording of home paths, usernames, hostnames and secrets before publishing. Records any CLI in a private tmux server with a seeded human typing rhythm, scrubs and audits the take, and replays it frame-exact with an honest edit list, a speed badge and logged keys for key sounds. Not for a mocked or stylised terminal (use remotion-scene-primitives' terminal-reveal), and not for screen recordings outside Remotion.
+license: MIT
+compatibility: Node.js 18+, tmux 3.x and script(1) (macOS or Linux) for the recorder scripts, no npm packages; Node.js 22.18+ for the tests (TypeScript type stripping); react, remotion and @remotion/fonts for the Remotion assets.
 ---
+
+<!-- Last reviewed: 2026-11-27 -->
 
 # Remotion terminal replay
 
-A mock-up of a terminal always looks a little wrong. This skill films the real thing: a story script starts
-programs in a private tmux server, types into them a key at a time with a human rhythm, waits for what appears and
-marks the beats. Everything lands in one `capture.jsonl` (every screen change, every key, every marker, one
-clock). A scrub takes identity and secrets out and an audit proves it. In Remotion, an edit decision list picks
-the stretches to play and how fast, and `TerminalScreen` draws each captured frame exactly as recorded, while the
-logged keys drive real key sounds on the frames they landed.
-
-Generic: works for any terminal program. The Claude Code layer (ready/trust handling, slash commands, the preset
-scrub) is optional.
+This skill films a real terminal session instead of mocking one up. A story script types into real programs in a
+private tmux server and everything lands in one `capture.jsonl`, which is scrubbed, audited and replayed
+frame-exact in Remotion through an edit decision list. It works for any terminal program; the Claude Code layer is
+optional.
 
 ## Paths
 
-Resolve the skill's directory once (installed as a Claude Code plugin it is `"$CLAUDE_PLUGIN_ROOT"`):
+Resolve the skill's directory once: the directory this SKILL.md was loaded from (in a Claude Code plugin,
+`${CLAUDE_PLUGIN_ROOT}`).
 
 ```bash
 SKILL_DIR=/absolute/path/to/remotion-terminal-replay   # the directory containing this SKILL.md
@@ -33,21 +33,26 @@ SKILL_DIR=/absolute/path/to/remotion-terminal-replay   # the directory containin
 | `scripts/at.mjs` | Print a take's markers, or a pane's numbered rows at a marker or time |
 | `assets/` | Remotion: import from `index.ts` (the public surface, [API](#api)); behind it `TerminalScreen.tsx`, `capture.ts`, `useTake.ts`, `edl.ts`, `keystrokes.ts`, `SpeedBadge.tsx`, `ansi.ts`, `blocks.ts`, `rhythm.ts` and `fonts/` (the bundled OFL fonts) |
 
-Scripts need node 18+, tmux 3.x and `script(1)`, and nothing from npm; each prints its usage and exit codes with
-`--help`. Assets need `react`, `remotion` and `@remotion/fonts`. The skill imports nothing from other skills.
+Each script prints its usage and exit codes with `--help`. The skill imports nothing from other skills.
+
+**Stories never import from the skill.** `take.mjs run` calls the story as `default(take, helpers)` (and a
+function `config` as `config(helpers)`), with `helpers = { cc, explore, rhythm, skillDir }`: `cc` is
+`claude-code.mjs`, `explore` is `explore.mjs`'s `explore()`, `rhythm` is `rhythm.mjs`. So a story file can live
+anywhere and works wherever the skill is installed.
 
 ## Workflow
 
 1. **Write a story** (a `.mjs` file outside the skill, e.g. `stories/hello.mjs` in the video project). It exports
-   `config` (sessions: size, cwd, env, cmd) and default-exports `async (take) => {…}` that types, waits and marks.
-   Use a fresh `mktemp -d` as each pane's cwd, never a real repo. Read
-   [references/recording.md](references/recording.md) for the API, tmux hygiene, waits and the rhythm model.
+   `config` (sessions: size, cwd, env, cmd) and default-exports `async (take, helpers) => {…}` that types, waits and
+   marks. Use a fresh `mktemp -d` as each pane's cwd, never a real repo. Read
+   [references/recording.md](references/recording.md) for [the Take API](references/recording.md#the-take-api),
+   tmux hygiene, waits and the rhythm model.
 
    ```js
    export const config = { sessions: { sh: { size: '80x12', cwd, cmd: ['bash', '--noprofile', '--norc'] } } };
    export default async (take) => {
      await take.waitFor('sh', /\$ $/m);
-     take.mark('ready');                 // 'start' and 'end' are reserved: the edit's take ends
+     take.mark('ready');                 // not 'start' or 'end': see Gotchas
      await take.type('sh', 'echo hello world\n');
      await take.waitFor('sh', /^hello world$/m);
      take.mark('echoed', 'echo prints its words');
@@ -56,15 +61,17 @@ Scripts need node 18+, tmux 3.x and `script(1)`, and nothing from npm; each prin
    ```
    `type()` takes a rhythm preset: `fluent` (the default, a known command, ≈7 chars/s heard), `considered` for a
    prompt being composed (≈5), `fast` (≈8.7); typo episodes are on at the preset's rate (`typos: 0` for none).
-   `take.nav(name, 'Down', 'Down', 'Enter')` moves through menus like a person, holding an arrow for long runs.
+   `take.nav(name, 'Down', 'Down', 'Enter')` moves through menus like a person, holding an arrow for long runs
+   ([navigating a TUI](references/recording.md#navigating-a-tui)).
 
 2. **Explore first** when the program has menus, cards or prompts you haven't filmed. A story that sets the panes
    up and calls `explore(take, { dir })` runs each line you send and writes every pane's text after it:
    ```js
-   import { explore } from '/path/to/remotion-terminal-replay/scripts/explore.mjs';
-   import { ready } from '/path/to/remotion-terminal-replay/scripts/claude-code.mjs';
    export const config = { sessions: { main: { size: '144x36', cwd, cmd: ['claude'] } } };
-   export default async (take) => { await ready(take, 'main'); await explore(take, { dir: 'out/explore' }); };
+   export default async (take, { cc, explore }) => {
+     await cc.ready(take, 'main');
+     await explore(take, { dir: 'out/explore' });
+   };
    ```
    Once the story reaches `explore()`, send it lines from another shell:
    ```bash
@@ -82,7 +89,7 @@ Scripts need node 18+, tmux 3.x and `script(1)`, and nothing from npm; each prin
    ```bash
    node "$SKILL_DIR"/scripts/take.mjs run stories/hello.mjs --dir out/takes/hello
    ```
-   For Claude Code, start the pane with `record: false`, call `ready()` and then `take.record()`; see
+   For Claude Code, start the pane with `record: false`, call `cc.ready()` and then `take.record()`; read
    [references/claude-code.md](references/claude-code.md).
 
 4. **Scrub and audit** (read [references/privacy.md](references/privacy.md) first). Put take-specific rules in
@@ -107,8 +114,10 @@ Scripts need node 18+, tmux 3.x and `script(1)`, and nothing from npm; each prin
    ```
    After the first full cut, trim the dead time (idle before keys, waits after Enter, gaps before cards, holds)
    and keep one camera path per shot on output time, so trims never jump it.
-   [references/editing.md](references/editing.md) has the anchor and segment reference, the full composition, the
-   rules for cutting model time honestly and the trimming pass.
+   [references/editing.md](references/editing.md) has the segment reference, the full composition,
+   [cutting model time honestly](references/editing.md#cutting-model-time-honestly) and
+   [the trimming pass](references/editing.md#trimming-dead-time); the anchor grammar is in
+   [api.md#anchors](references/api.md#anchors).
    ```tsx
    import { useTake, resolveEdit, sourceTime, frameAt, TerminalScreen, SpeedBadge, loadFonts, MONO } from './replay';
    const take = useTake('takes/hello/capture.jsonl.gz', { fonts: loadFonts });
@@ -121,63 +130,41 @@ Scripts need node 18+, tmux 3.x and `script(1)`, and nothing from npm; each prin
    ```
 
 7. **Integrate: camera and sound.** Other skills plug in through plain data, never imports:
-   - **Cut in on action.** A segment that opens a shot starts a little before its beat (`from: 'ready-0.6s'`, not
-     `'ready'`), so the screen is already changing at the cut. A marker lands just after the screen settled, and an
-     edit that opens on a static screen reads as a paused film. Internal cuts stay on still frames.
-     [editing.md](references/editing.md#cut-in-on-action).
+   - **Cut in on action.** Open each shot early enough that the screen is visibly changing on its first frame,
+     then render a still of that frame and of the frame before the beat to confirm they differ. How early depends
+     on the take; for example `from: 'ready-0.6s'` rather than `from: 'ready'` (an offset needs its unit, `s` or
+     `ms`). Internal cuts stay on still frames. See [editing.md#cut-in-on-action](references/editing.md#cut-in-on-action).
    - **remotion-scene-primitives**: put `TerminalScreen` in a shot's content slot (`WindowChrome`, `TiltedPlane`,
      `DepthOfField`). `findRow()`, `rowAt()` and `followRow()` give a row to aim a focus band or the camera at, and
      `anchorFrame()` the output frame of a beat (null and a warning if the edit cut it).
    - **keyboard-sounds**: `const { strokes } = keystrokes(take, 'sh', ed, fps)` gives `KeyStroke[]` (`{ frame,
-     code, key }`, `code` a W3C `KeyboardEvent.code`), and `<KeyClicks strokes={strokes} pack="sfx/keys/…" />`
-     plays each real key on its real frame. Keys in model segments stay silent; keys pressed in cut time come back
-     in `warnings`, so a visible press never loses its click quietly.
+     code, key }`, `code` a W3C `KeyboardEvent.code`; the contract is in [api.md#keystroke](references/api.md#keystroke)),
+     and `<KeyClicks strokes={strokes} pack="sfx/keys/…" />` plays each real key on its real frame.
 
 8. **Check** before every full render (they are slow; stills are cheap): `calculateMetadata` throws on any
-   `resolveEdit` or `keystrokes` warning; stills sheets at the times a note names; frame pairs on both sides of
-   every internal cut; a per-frame camera and focus log from a pure frame function; the audit clean. After the
-   render, loudnorm, then `ebur128` and `ffprobe` for the level and length. The recipes are in
-   [references/editing.md](references/editing.md#checking).
+   `resolveEdit` or `keystrokes` warning; a still of each shot's first frame; stills sheets at the times a note
+   names; frame pairs on both sides of every internal cut; a per-frame camera and focus log from a pure frame
+   function; the audit clean. After the render, loudnorm, then `ebur128` and `ffprobe` for the level and length.
+   The recipes are in [editing.md#checking](references/editing.md#checking).
 
-## API
+## Gotchas
 
-The public surface is `assets/index.ts`: the take (`parseTake`, `loadTake`, `frameAt`, `frameText`, `useTake`), the
-edit (`resolveEdit`, `resolveAnchor`, `sourceTime`, `outputFrame`, `segmentAt`, `anchorFrame`), the row helpers
-(`findRow`, `rowAt`, `followRow`), the keys (`keystrokes`, `codeForKey`, `TMUX_CODE`, the `KeyStroke` type), and
-`TerminalScreen`, `SpeedBadge`, `THEME` and the fonts. [references/api.md](references/api.md) has every signature,
-the `KeyStroke` contract, the anchor grammar, the `capture.jsonl` line schema, the recorder's guarantees (timeouts
-in seconds, reserved beats) and each CLI's exit codes. Anything not there is internal. 2.0 broke the 1.x key API;
-[CHANGELOG.md](CHANGELOG.md) has the migration.
-
-## Fonts
-
-The skill bundles them in `assets/fonts/`, all under the SIL Open Font License 1.1 with each licence beside its
-files: **JetBrains Mono** (Regular, Bold, Italic) for the terminal; subsets of **Noto Sans Symbols 2**, **Noto Sans
-Symbols** and **Noto Sans Math** for the glyphs JetBrains Mono lacks (`⏺ ⎿ ⏵ ✻ ✢ ✳ ✽ ⧉`); and **Inter** (variable,
-Latin) for titles and captions. `fonts/fonts.ts` loads them with `@remotion/fonts` and exports `MONO` (the terminal
-stack), `SANS` (Inter, with Symbols 2 for a `✳` in a window title) and `loadFonts`, a stable function to pass to
-`useTake` so no frame renders before the fonts:
-
-```ts
-import { loadFonts, MONO } from './replay/fonts/fonts';
-const take = useTake('takes/hello/capture.jsonl.gz', { fonts: loadFonts });
-// <TerminalScreen … fontFamily={MONO} />
-```
-
-The `.woff2` imports resolve through Remotion's bundler; `fonts/woff2.d.ts` declares them for `tsc`. Needs
-`npx remotion add @remotion/fonts`. Copy the `OFL-*.txt` files wherever the fonts go (the licence requires it). The
-header of `fonts.ts` lists the subset ranges, cut with `pyftsubset <font> --unicodes=<ranges> --flavor=woff2`, if you
-need more glyphs. `gridFor(fontSize)` assumes JetBrains Mono's 0.6 em advance; pass `cellRatio` for another font.
-
-## TerminalScreen
-
-- **Captured frame**: `ansi` (+ `size`, `cursor`, `blink`): every cell drawn at once, exactly as recorded. Colours
-  come from `ansi.ts`' `THEME` (swap it for your palette); 256-colour and truecolor pass through.
-- **Synthetic screen**: `rows` (lines you write, ANSI allowed) with `schedule` (a frame per cell: a cell-by-cell
-  reveal), `typed` (text typed at a position on given frames, e.g. from `frames()` in `rhythm.ts`), `hide`,
-  `cursor` and `scramble` (a colour: cells flicker through glyphs before settling; null fades them in).
-- Block elements and light box lines are drawn as rects, so bars and borders meet without seams at any scale.
-- `fitGrid(cols, rows, width, height)` sizes the grid to a box.
+- **A static first frame reads as a paused film.** A marker lands just after the screen settled, so a shot that
+  opens exactly on it shows a still terminal. Open earlier (step 7) and check a still of each shot's first frame:
+  it must differ from the frame before the beat.
+- **Keys in cut time warn, and the warning matters.** A key pressed inside the edit whose moment was cut (between
+  two segments, or under a hold) plays no sound and comes back in `keystrokes().warnings`. If the viewer sees it
+  pressed (Enter on an approval), move the segment edge. Throw on warnings in `calculateMetadata` so none renders
+  quietly. Keys in `model` segments are silent on purpose.
+- **Wait timeouts are seconds.** Every `timeout`, `quiet` and `quietSec` is in seconds, and a value over 600
+  throws (`timeout 30000 is over 600: the timeout is in seconds, not ms`). `take.sleep(ms)` and `keys(…, { gap })`
+  are milliseconds.
+- **`start` and `end` are reserved.** `take.mark('start')` and `take.mark('end')` throw: the edit reads them as the
+  take's ends. Mark the opening beat `'ready'`.
+- **Anchor offsets need a unit.** `'sent+800ms'` and `'ready-0.6s'` are offsets; `'step-2'` is a beat named
+  `step-2`, not 2 ms before `step`.
+- **`anchorFrame()` returns null for a cut beat.** Never turn that null into 0 or the shot's start; move the
+  segment edge or key the move to another beat.
 
 ## Rules
 
@@ -187,15 +174,27 @@ need more glyphs. `gridFor(fontSize)` assumes JetBrains Mono's 0.6 em advance; p
   settings files from a story, never answer a permission prompt with allow.
 - **Audit before anything leaves the machine.** A hit means fix and scrub again, not ship.
 
-## Tests
+## API
 
-```bash
-node --test "$SKILL_DIR"/scripts/test/*.test.mjs
-```
+The public surface is `assets/index.ts`: the take (`parseTake`, `loadTake`, `frameAt`, `frameText`, `useTake`), the
+edit (`resolveEdit`, `resolveAnchor`, `sourceTime`, `outputFrame`, `segmentAt`, `anchorFrame`), the row helpers
+(`findRow`, `rowAt`, `followRow`), the keys (`keystrokes`, `codeForKey`, `TMUX_CODE`, the `KeyStroke` type), and
+`TerminalScreen`, `SpeedBadge`, `THEME` and the fonts. Anything not in [references/api.md](references/api.md) is
+internal. 2.0 broke the 1.x key API; [CHANGELOG.md](CHANGELOG.md) has the migration.
 
-They cover the rhythm model (determinism, typos fixed back to the text, the CLI, `rhythm.ts` equals `rhythm.mjs`;
-its statistics are tested in keyboard-sounds), the edit
-(anchors, `resolveEdit`, `sourceTime`/`outputFrame` round-trip, `anchorFrame`, `rowAt`/`followRow`), `keystrokes`
-and the `codeForKey` table, the recorder's guards (reserved beats, timeouts in seconds) and finalise, scrub and
-audit, `at.mjs` (anchors read exactly as the edit reads them) and the card drivers. They load the `.ts` assets
-directly, so they need node 22.18+ (type stripping).
+## References
+
+- [references/recording.md](references/recording.md): read when writing a story. The Take API, tmux hygiene, the
+  [rhythm model](references/recording.md#the-rhythm-model), [navigating a TUI](references/recording.md#navigating-a-tui)
+  and waits.
+- [references/claude-code.md](references/claude-code.md): read when a story runs `claude`. Trust, ready, typing,
+  permission prompts, cards and the preset scrub.
+- [references/privacy.md](references/privacy.md): read before a take leaves the machine. What scrub and audit do.
+- [references/editing.md](references/editing.md): read when writing the edit. Segments, cutting model time,
+  trimming, the composition and [checking](references/editing.md#checking).
+- [references/api.md](references/api.md): read for a signature or contract:
+  [anchors](references/api.md#anchors), [KeyStroke](references/api.md#keystroke),
+  [capture.jsonl](references/api.md#capturejsonl), [the recorder](references/api.md#the-recorder),
+  [CLIs](references/api.md#clis) and their exit codes. Also read it when loading or subsetting the bundled
+  [fonts](references/api.md#fonts), when drawing a synthetic screen with
+  [TerminalScreen](references/api.md#terminalscreen), or when running [the tests](references/api.md#tests).

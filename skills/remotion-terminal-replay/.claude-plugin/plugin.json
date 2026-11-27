@@ -1,7 +1,7 @@
 {
   "name": "remotion-terminal-replay",
-  "description": "Record real terminal sessions (any CLI or Claude Code) in a private tmux server with a seeded human typing rhythm, scrub and audit identity and secrets out of the take, and replay it frame-exact in Remotion with an edit decision list, a terminal screen, a speed badge and the logged keys as W3C KeyboardEvent.code strokes.",
-  "version": "2.0.0",
+  "description": "Use when a Remotion video should show a real terminal or Claude Code session instead of a mock-up, when recording a CLI demo for Remotion, when asked to \"record a take\", \"replay a tmux session\", \"capture a terminal for a video\", \"cut model time\" or \"type like a human\" in a video, or when scrubbing a terminal recording of home paths, usernames, hostnames and secrets before publishing. Records any CLI in a private tmux server with a seeded human typing rhythm, scrubs and audits the take, and replays it frame-exact with an honest edit list, a speed badge and logged keys for key sounds. Not for a mocked or stylised terminal (use remotion-scene-primitives' terminal-reveal), and not for screen recordings outside Remotion.",
+  "version": "2.1.0",
   "author": {
     "name": "Tristan Timblin",
     "url": "https://github.com/tatimblin"

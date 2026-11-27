@@ -38,6 +38,8 @@ const runs = [{ text: 'Ask ' }, { text: '@release', token: true }, { text: ' to 
 1. *Props:* `start`, `cps`, `seed` and `sendAt` (shot-clock seconds), `lead` (1 s: the request is already typing
    at the cut; `lead={0}` when the first key is the beat), `push` (the composer's slow linear push), `accent`,
    `placeholder`, `clock`.
+   If you pass `lead={0}`, name the one thing the viewer must see begin; everything else in the shot keeps the
+   default lead.
 2. *Slots:* `segs` are the runs (tokens chip as their first character lands); `posted` is what posts at `sendAt`.
 3. *Motion only:* `view(t, props)` in `prompt-type-send.view.ts` gives `typed`, `sent`, the key `frames` and the
    layers (the composer's push, one reveal per character, the posted bubble): draw any input with it.

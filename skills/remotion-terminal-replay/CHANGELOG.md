@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.0 (2026-11-27)
+
+- **Stories get the skill's helpers from `take.mjs run`.** The default export is called as `(take, helpers)` and a
+  function `config` as `config(helpers)`, with `helpers = { cc, explore, rhythm, skillDir }`
+  (`storyHelpers()`, exported from `take.mjs`). Stories no longer import from a `/path/to/remotion-terminal-replay`
+  placeholder; existing stories that import by absolute path still work.
+- **SKILL.md:** the description leads with when to use the skill and says when not to (a mocked terminal is
+  remotion-scene-primitives' terminal-reveal; screen recordings outside Remotion). New `license`, `compatibility`
+  and last-reviewed lines. A `## Gotchas` section collects the static first frame, key warnings at cuts, timeouts in
+  seconds, the reserved `start`/`end` beats, unit-less offsets and null anchor frames. "Cut in on action" is stated
+  as an outcome to check with a still, with `ready-0.6s` labelled as an example.
+- **References:** the Fonts, TerminalScreen and Tests sections moved from SKILL.md to `references/api.md`. SKILL.md
+  links every reference and its key anchors directly. `editing.md`, `recording.md` and `claude-code.md` have
+  contents lists. The rhythm model in `recording.md` keeps only what a take needs; keyboard-sounds holds the
+  canonical typing-speed table.
+
 ## 2.0.0
 
 A clean API break: no shims. The skill now has a documented public surface (`assets/index.ts`,

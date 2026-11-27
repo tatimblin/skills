@@ -1,20 +1,22 @@
 ---
 name: keyboard-sounds
-description: Adds real recorded mechanical keyboard sounds to any video - Mechvibes packs cut into a press and release clip per key, placed on each keystroke with a human typing rhythm, by an ffmpeg CLI or a Remotion adapter, with licence checks. Use when a video shows typing and needs key sounds, when clicks sound fake or repetitive, or when asked for "keyboard sounds" or "typing sounds".
+description: Adds real recorded mechanical keyboard sounds to a video. Use when a video shows typing (a terminal, a prompt, a code editor, a search box) and needs key sounds, when key clicks sound fake or repetitive, or when asked for "keyboard sounds" or "typing sounds". Cuts Mechvibes packs into a press and release clip per key and places them on each keystroke with a human typing rhythm, by an ffmpeg CLI or a Remotion adapter, with licence checks. Not for UI click or notification sounds, music, or effects for model output streaming onto the screen.
+license: MIT
+compatibility: Node.js 18+ and ffmpeg for scripts/cut-pack.mjs (network access to fetch bundled packs); Node.js 22.18+ for scripts/mix-keys.mjs and the tests (TypeScript type stripping); @remotion/media for the Remotion adapter.
 ---
+
+<!-- Last reviewed: 2026-11-27 -->
 
 # Keyboard sounds
 
-Typing in a product video sells the moment, and fake clicks ruin it: one sample on every key, no release, a
-machine-gun rhythm. This skill uses real recordings instead. A Mechvibes sound pack holds a whole keyboard
-recorded key by key, with each key's press and release; `scripts/cut-pack.mjs` cuts it into clips named by W3C
-`KeyboardEvent.code`. Then one pure planner, `planClicks()` in `assets/plan.ts`, turns key strokes into clips: the
-key's press at the stroke's time, its release after the key's measured dwell (~100 ms, 75 for Backspace, a held
-arrow's whole hold), levels varied a little, all seeded. Two adapters render that plan:
+Fake key sounds (one sample on every key, no release, a machine-gun rhythm) ruin a typing shot, so this skill
+uses real recordings: `scripts/cut-pack.mjs` cuts a Mechvibes pack into one press and one release clip per W3C
+`KeyboardEvent.code`. `planClicks()` in `assets/plan.ts` turns key strokes into a seeded plan of those clips.
+Two adapters render that plan:
 
 - **Any video:** `scripts/mix-keys.mjs` mixes the clips into a WAV with ffmpeg, to the sample, and can lay it onto
   an MP4.
-- **Remotion:** `assets/KeyClicks.tsx` plays each clip in a `<Sequence>` on its frame (whole frames only: see Notes).
+- **Remotion:** `assets/KeyClicks.tsx` plays each clip in a `<Sequence>` on its frame (whole frames only: see Gotchas).
 
 Strokes come from anything that knows what was typed: `typedStrokes()` (a seeded human typing rhythm fitted to
 136 million recorded keystrokes, `assets/rhythm.ts`), `navStrokes()` for arrows and Enter in a TUI, a terminal
@@ -23,7 +25,8 @@ you fetch a pack and check its licence (step 1).
 
 ## Paths
 
-Resolve this skill's directory once (installed as a Claude Code plugin it is `"$CLAUDE_PLUGIN_ROOT"`):
+Resolve this skill's directory once: the directory this SKILL.md was loaded from (in a Claude Code plugin,
+`${CLAUDE_PLUGIN_ROOT}`):
 
 ```bash
 SKILL_DIR=/absolute/path/to/keyboard-sounds   # the directory containing this SKILL.md
@@ -113,17 +116,19 @@ The public surface is small and typed: `KeyStroke` and `codeForChar()` (`keycode
 outputs and exit codes. [references/api.md](references/api.md) has the signatures, props, flags and the
 `keys.json` schema. Nothing here imports another skill: other tools connect by handing over `KeyStroke[]`.
 
-## Notes
+## Gotchas
 
-- Each stroke plays its own key's recording, so a run of letters never repeats one sample. Space and Enter play at
-  full `volume`; other presses vary within `spread`; releases play at 80% of their press.
-- In Remotion, clips start on whole frames, so at 30 fps every click is quantised to 33 ms and the rhythm's
-  intervals collapse onto 67, 100 and 133 ms, each off by more than the ~6 ms the ear hears. For exact timing,
-  render at 60 fps (17 ms) or mix the keys with `mix-keys.mjs`, which places each clip from the strokes' `t` to the
-  sample, and lay that WAV in as one `<Audio>`. A fractional `<Sequence from>` does not fix it: Remotion 4 accepts
-  it, but `@remotion/media` extracts audio per whole output frame, so the clip's attack before the next frame is cut,
-  not delayed.
-- Use recorded packs only: synthesized clicks (noise bursts) don't convince.
-- Model output streaming onto the screen is not typing: give it no key sounds.
-- Keys keep sounding when the typed line is out of frame or cut around: the sound proves the typing while the
+- **30 fps quantises clicks to 33 ms.** Remotion starts clips on whole frames, so the rhythm's gaps collapse onto
+  67, 100 and 133 ms, each off by more than the ~6 ms the ear hears; render at 60 fps or lay in a `mix-keys.mjs`
+  WAV, which places clips to the sample.
+- **A fractional `<Sequence from>` cuts the attack instead of delaying it**, because `@remotion/media` extracts
+  audio per whole output frame; it does not fix quantisation.
+- **Some packs have silent clips; pass `keys.json`'s `silent` to `<KeyClicks>`.** Otherwise a silent press
+  plays nothing; with it, a silent press plays `fallback` and a silent release is skipped (`mix-keys.mjs` reads it
+  from the pack itself).
+- **Synthesized clicks don't convince**: noise bursts read as fake, so use recorded packs only.
+- **Model output streaming onto the screen is not typing**, so give it no key sounds.
+- **Keep keys sounding when the typed line is out of frame or cut around**: the sound proves the typing while the
   picture moves on. Every key press the viewer sees should click, Enter on an approval included.
+- Each stroke plays its own key's recording, so letters never repeat one sample. Space and Enter play at full
+  `volume`, other presses vary within `spread`, and releases play at 80% of their press.

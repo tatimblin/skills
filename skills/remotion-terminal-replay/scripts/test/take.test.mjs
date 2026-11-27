@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { finalise, newMatches, paneBelow, paintBody, Take, TakeError, checkBeat, RESERVED_BEATS } from '../take.mjs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { finalise, newMatches, paneBelow, paintBody, Take, TakeError, checkBeat, RESERVED_BEATS, storyHelpers } from '../take.mjs';
+import * as cc from '../claude-code.mjs';
+import { explore } from '../explore.mjs';
+import * as rhythm from '../rhythm.mjs';
 
 test('finalise: meta first and merged, lines sorted by t (stable), torn lines dropped', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'take-test-'));
@@ -69,4 +74,37 @@ test('nav: named keys on navDelays; a hold logs one press with its hold and sile
   assert.ok(sent.filter((s) => s.repeat).length >= 6);
   assert.equal(sent.reduce((n, s) => n + (s.key === 'Down' ? 1 : s.key === 'Up' ? -1 : 0), 0), 7, 'back on the target');
   await assert.rejects(t.nav('a', 'Sideways'), /unknown key/);
+});
+
+test('storyHelpers: a story gets claude-code, explore and rhythm without knowing the skill path', async () => {
+  const h = await storyHelpers();
+  assert.equal(h.cc, cc);
+  assert.equal(h.explore, explore);
+  assert.equal(h.rhythm, rhythm);
+  assert.equal(typeof h.cc.ready, 'function');
+  assert.equal(h.skillDir, path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
+  assert.ok(fs.existsSync(path.join(h.skillDir, 'SKILL.md')));
+  assert.ok(Object.isFrozen(h));
+});
+
+const hasTmux = (() => { try { execFileSync('tmux', ['-V'], { stdio: 'ignore' }); return true; } catch { return false; } })();
+
+test('run: hands the helpers to config() and to the story', { skip: !hasTmux && 'tmux not installed' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'take-run-'));
+  const story = path.join(dir, 'story.mjs');
+  const seen = path.join(dir, 'seen.json');
+  fs.writeFileSync(story, `import fs from 'node:fs';
+let fromConfig;
+export const config = (h) => { fromConfig = typeof h.cc.ready; return { sessions: { sh: { size: '20x4', cwd: ${JSON.stringify(dir)}, cmd: ['sh'] } } }; };
+export default async (take, h) => {
+  fs.writeFileSync(${JSON.stringify(seen)}, JSON.stringify({ fromConfig, keys: Object.keys(h), ready: typeof h.cc.ready, explore: typeof h.explore, delays: typeof h.rhythm.delays, skillDir: h.skillDir }));
+};
+`);
+  const takeMjs = fileURLToPath(new URL('../take.mjs', import.meta.url));
+  execFileSync(process.execPath, [takeMjs, 'run', story, '--dir', path.join(dir, 'take')], { stdio: 'pipe' });
+  const s = JSON.parse(fs.readFileSync(seen, 'utf8'));
+  assert.deepEqual(s.keys.sort(), ['cc', 'explore', 'rhythm', 'skillDir']);
+  assert.deepEqual([s.fromConfig, s.ready, s.explore, s.delays], ['function', 'function', 'function', 'function']);
+  assert.equal(s.skillDir, path.dirname(path.dirname(takeMjs)));
+  fs.rmSync(dir, { recursive: true, force: true });
 });

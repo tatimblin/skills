@@ -30,6 +30,8 @@ import { StreamList } from './kit/shots/stream-in';
 **Customize.**
 1. *Props:* `start` and `stagger` (shot-clock seconds), `rise`, `blur`, `lead` (1 s: the first rows have landed
    and the next is mid-flight at the cut; `lead={0}` when the stream's first row is the beat), `clock`, `gap`.
+   If you pass `lead={0}`, name the one thing the viewer must see begin; everything else in the shot keeps the
+   default lead.
 2. *Slot:* `rows` are any nodes: issue rows, files, terminal lines, cards.
 3. *Motion only:* `view(t, props)` in `stream-in.view.ts` gives each row's arrival as a reveal layer
    (`y` the rise left, `opacity` the arrival); `StreamIn` is the same curve for a single item.

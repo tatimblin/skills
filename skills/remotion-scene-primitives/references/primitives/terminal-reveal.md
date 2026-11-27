@@ -40,6 +40,8 @@ import { TerminalReveal } from './kit/shots/terminal-reveal';
 1. *Props:* `rows`, `schedule` (shot-clock **seconds** each cell appears, or null; it was frames), `scramble`
    (0.1 s; 0 for a fade-in over `fade`), `cell`, `line`, `fontSize`, `color`, `scrambleColor`, `lead` (1 s: the
    screen is already drawing at the cut; `lead={0}` when the empty screen is the beat), `clock`.
+   If you pass `lead={0}`, name the one thing the viewer must see begin; everything else in the shot keeps the
+   default lead.
 2. *Slots:* `renderCell` draws each cell yourself (real ANSI colours, a placeholder bar). A real terminal screen
    from another skill (a recorded session's screen component) needs no import here: put it in the same
    `TiltedShot` or window slot once the reveal is done, or hand its text rows to `rows`.

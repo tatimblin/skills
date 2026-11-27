@@ -11,7 +11,7 @@ case. It resolves out of a slight blur, holds a beat and a half, and fades. A ch
 behaviour"), the benefit just before the end card ("The right environment for every session."), or the feature's
 name. In diagram films it is mono caps in the upper third instead, dissolving over the next shot.
 
-**Use when.** Between demo chapters; as the tagline before the lockup; to open a film quietly. The newest chat
+**Use when.** Between demo chapters; as the tagline before the lockup; to open a film quietly. The late-2026 chat
 films skip mid-film cards entirely: use one only where a chapter really changes.
 
 | Parameter | Default | Range and notes |

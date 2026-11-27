@@ -15,6 +15,8 @@ jobs:
           node-version: 24
       - name: Install tmux and ffmpeg
         run: sudo apt-get update && sudo apt-get install -y tmux ffmpeg
+      - name: Skill frontmatter (Agent Skills spec)
+        run: node scripts/check-skills.mjs
       - name: Vendored copies and shared contracts
         run: node scripts/check-vendored.mjs
       - name: Skill tests

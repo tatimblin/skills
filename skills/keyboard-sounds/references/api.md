@@ -3,6 +3,14 @@
 Everything public. The TypeScript assets are pure (no Remotion) except `KeyClicks.tsx`, use only erasable syntax,
 and import each other without extensions, so they work in a bundler and in node 22.18+ (via `scripts/ts-hook.mjs`).
 
+## Contents
+
+- [Types](#types-assetskeycodests-assetsplants)
+- [Functions](#functions)
+- [`<KeyClicks>`](#keyclicks-assetskeyclickstsx-remotion--remotionmedia)
+- [`scripts/mix-keys.mjs`](#scriptsmix-keysmjs-node-2218-ffmpeg)
+- [`scripts/cut-pack.mjs`](#scriptscut-packmjs-node-18-ffmpeg)
+
 ## Types (`assets/keycodes.ts`, `assets/plan.ts`)
 
 ```ts

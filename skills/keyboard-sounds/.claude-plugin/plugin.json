@@ -1,7 +1,7 @@
 {
   "name": "keyboard-sounds",
-  "description": "Real recorded mechanical keyboard sounds for any video: Mechvibes packs cut into a press and release clip per key, placed exactly on each keystroke with a human typing rhythm, mixed by an ffmpeg CLI or played by a Remotion adapter, with licence checks and mixing levels.",
-  "version": "2.0.0",
+  "description": "Adds real recorded mechanical keyboard sounds to a video. Use when a video shows typing (a terminal, a prompt, a code editor, a search box) and needs key sounds, when key clicks sound fake or repetitive, or when asked for \"keyboard sounds\" or \"typing sounds\". Cuts Mechvibes packs into a press and release clip per key and places them on each keystroke with a human typing rhythm, by an ffmpeg CLI or a Remotion adapter, with licence checks. Not for UI click or notification sounds, music, or effects for model output streaming onto the screen.",
+  "version": "2.1.0",
   "author": {
     "name": "Tristan Timblin",
     "url": "https://github.com/tatimblin"

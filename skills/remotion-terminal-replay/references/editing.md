@@ -4,13 +4,21 @@ A take is real time. The edit decides which stretches play and how fast, without
 on screen. `assets/edl.ts` holds it; the composition asks it one question per frame: *which source time is on
 screen now?*
 
+- [Segments](#segments): the fields
+- [Anchors](#anchors): where a segment starts and ends
+- [Cut in on action](#cut-in-on-action): opening a shot on motion
+- [Cutting model time honestly](#cutting-model-time-honestly)
+- [Trimming dead time](#trimming-dead-time): and keeping the camera on output time
+- [The composition](#the-composition): a full replay component, camera and sound
+- [Checking](#checking): warnings, stills, edge pairs, logs, level and length
+
 ## Segments
 
 ```ts
 import type { Edit } from './replay';
 
 export const edit: Edit = { segments: [
-  { id: 'ask',    from: 'ready-0.6s', to: 'sent' },                              // real time, in on action
+  { id: 'ask',    from: 'ready-0.6s', to: 'sent' },                              // real time; 0.6 s early is an example
   { id: 'think',  from: 'sent',  to: { after: 'sent', session: 'main', text: '⏺' }, fit: 1.5, model: true },
   { id: 'answer', from: { after: 'sent', session: 'main', text: '⏺' }, to: 'answered+1s' },
   { id: 'look',   from: 'answered+1s', hold: 1.2 },                              // a payoff the viewer must read
@@ -55,19 +63,22 @@ edge, or key the move to another beat.
 
 ## Cut in on action
 
-A segment that opens a shot starts a little *before* its beat, so the screen is already changing at the cut:
+The outcome to aim for: the screen is visibly changing on the first frame of every shot. A marker sits right after
+the wait that proved it, which is when the screen has just settled, so a shot that opens on the marker shows a
+still terminal for its first frames, and with the camera also starting from rest the film reads as paused.
+
+Open the shot a little *before* its beat, in the last of the motion: the final paint, the cursor arriving, the
+previous output finishing. How far back depends on the take. For example (the number is an example, not a
+constant; an offset needs its unit, `s` or `ms`):
 
 ```ts
-{ id: 'ask', from: 'ready-0.6s', to: 'sent' }      // not from: 'ready'
+{ id: 'ask', from: 'ready-0.6s', to: 'sent' }      // or 'ready-600ms'; not from: 'ready'
 ```
 
-A marker sits right after the wait that proved it, which is when the screen has just settled. An edit that opens
-there shows a still terminal for its first frames, and with the camera also starting from rest the film reads as
-paused. Back the opening edge off by 0.3–0.8 s into the last of the motion before the beat: the final paint, the
-cursor arriving, the previous output finishing. Then check the shot's first frame against the frame before the
-beat. Something on screen should differ. If the screen was idle for a long time before the beat, open on the first
-key of the next action instead (`{ after: 'ready', session: 'main', text: '/' }` minus a few frames). Don't hold
-the stillness.
+Then render a still of the shot's first frame and one of the frame before the beat, and compare them. Something on
+screen must differ; if not, back off further. If the screen was idle for a long time before the beat, open on the
+first key of the next action instead (`{ after: 'ready', session: 'main', text: '/' }` minus a few frames). Don't
+hold the stillness.
 
 Only the opening edge of a shot moves earlier. Internal cuts stay on still frames (below), where nothing jumps.
 

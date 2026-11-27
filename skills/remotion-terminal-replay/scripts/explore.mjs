@@ -5,12 +5,11 @@
  * after each line (and every 300 ms between). One model turn of exploring finds pane sizes, menus, prompts and
  * flows that would otherwise cost a take each. Node built-ins only.
  *
- * In a story (run it with take.mjs as usual; the exploration is recorded, so at.mjs can read it after):
+ * In a story (run it with take.mjs as usual; the exploration is recorded, so at.mjs can read it after). take.mjs
+ * run hands the story explore() and claude-code.mjs (as cc) in its second argument, so the story imports nothing:
  *
- *   import { explore } from '/path/to/remotion-terminal-replay/scripts/explore.mjs';
- *   import { ready } from '/path/to/remotion-terminal-replay/scripts/claude-code.mjs';
  *   export const config = { sessions: { main: { size: '120x36', cwd, cmd: ['claude'] } } };
- *   export default async (take) => { await ready(take, 'main'); await explore(take, { dir: 'out/explore' }); };
+ *   export default async (take, { cc, explore }) => { await cc.ready(take, 'main'); await explore(take, { dir: 'out/explore' }); };
  *
  * From another shell, one line at a time; each prints its result and every pane:
  *

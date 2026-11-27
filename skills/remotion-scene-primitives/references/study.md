@@ -17,7 +17,8 @@ one frame a second.
    shot onto a primitive in the kit; for a move none covers, draft a new primitive file in the house format (looks
    like, use when, parameters, a usage example and *Customize*, variations, pairs with, seen in with deep links),
    build it as a shot (`assets/shots/<slug>.view.ts` with a `view()` that passes `motionReport()`, and
-   `<slug>.tsx` rendering it), and add its guide.
+   `<slug>.tsx` rendering it), and add its guide. Passing the audit is the floor (a 1 px drift passes it); the
+   test is that a still of the shot's frame 0 looks like a frame from the middle of a move.
 5. **Fan out.** For a big playlist, give each subagent a few films (fetch, read, write their tables), then merge
    the tables into patterns yourself.
 6. **Keep it local.** Storyboards are someone else's footage: keep them in a scratch directory, never commit them,
