@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the same record in both apps (light half, dark half), taking turns being bright. Red: the synced fields, lighting together.
 
-Devices & integrations
+Devices & integrations · shot: `assets/shots/two-app-split.tsx` (`TwoAppSplit`)
 
 **Looks like.** The frame splits at a hard vertical seam: the left half white with the partner app's record card,
 the right half black with your matching card. The cards take turns being bright (one dims to about 20%), then
@@ -22,33 +22,20 @@ says "one record".
 | beat | 6-10 s | |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { TwoAppSplit } from './kit/shots/two-app-split';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** Cards alternate emphasis every `every` seconds until `syncAt`, then both stay lit. */
-export const TwoAppSplit: React.FC<{ left: React.ReactNode; right: React.ReactNode; every?: number; syncAt?: number }> = ({ left, right, every = 1, syncAt = 4 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const t = frame / fps;
-  // 0 = left bright, 1 = right bright; eased swing each `every` seconds.
-  const phase = (t / every) % 2;
-  const swing = Easing.bezier(0.65, 0, 0.35, 1)(phase < 1 ? phase : 2 - phase);
-  const sync = interpolate(frame, [syncAt * fps, (syncAt + 0.3) * fps], [0, 1], clamp);
-  const lit = (bright: number) => 0.2 + 0.8 * Math.max(bright, sync);
-  return (
-    <AbsoluteFill style={{ flexDirection: 'row' }}>
-      <div style={{ flex: 1, background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ opacity: lit(1 - swing) }}>{left}</div>
-      </div>
-      <div style={{ flex: 1, background: '#000000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ opacity: lit(swing) }}>{right}</div>
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={8 * fps}>
+  <TwoAppSplit left={<PartnerRecord />} right={<OurRecord />} every={1} syncAt={5} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `every` (seconds per emphasis swing), `syncAt` and `syncFor` (shot-clock seconds; 5 is 4 s after the
+   cut), `dim`, `leftDrift` / `rightDrift` (each card's own px/s, so neither is parked), `lead`, `clock`.
+2. *Slots:* `left` (the partner's light card) and `right` (yours): any UI. Drive the matching fields' highlight
+   from `swingAt(t).sync` so they brighten together.
+3. *Motion only:* `view(t, props)` in `two-app-split.view.ts` gives both cards as layers (drift, emphasis opacity).
+4. *Copy and edit:* a hard seam, no gradient; the header lists the invariants.
 
 **Variations.**
 - *Match cut instead of a split:* the action in one app, a hard cut, the result in the other, properties popping

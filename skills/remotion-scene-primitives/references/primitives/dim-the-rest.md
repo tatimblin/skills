@@ -4,7 +4,7 @@
 
 *Guide.* Blue: what was there, dropping to a quarter. Red: the new element arriving at full strength.
 
-Reveals & streams
+Reveals & streams · shot: `assets/shots/dim-the-rest.tsx` (`DimTheRest`)
 
 **Looks like.** In the same crop, what was there drops to about a quarter opacity (sometimes with a light blur)
 and the new element arrives at full strength. The old content stays as context; the eye goes to the bright
@@ -20,40 +20,27 @@ thing. The 2025 flat films use it instead of cuts.
 | state length | 1-3 s | |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { DimTheRest } from './kit/shots/dim-the-rest';
 
-export type Layer = { at: number; node: React.ReactNode };
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** Each layer appears at `at` seconds and dims when the next one arrives. */
-export const DimTheRest: React.FC<{ layers: Layer[]; dimTo?: number; blur?: number }> = ({ layers, dimTo = 0.28, blur = 0 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const ease = Easing.bezier(0.16, 1, 0.3, 1);
-  return (
-    <AbsoluteFill style={{ background: '#0b0c0d' }}>
-      {layers.map((l, i) => {
-        const inP = interpolate(frame, [l.at * fps, (l.at + 0.4) * fps], [0, 1], { ...clamp, easing: ease });
-        const next = layers[i + 1];
-        const dimP = next ? interpolate(frame, [next.at * fps, (next.at + 0.3) * fps], [0, 1], { ...clamp, easing: ease }) : 0;
-        return (
-          <AbsoluteFill
-            key={i}
-            style={{
-              opacity: inP * (1 - (1 - dimTo) * dimP),
-              filter: blur ? `blur(${dimP * blur}px)` : undefined,
-              translate: `0px ${(1 - inP) * 8}px`,
-            }}
-          >
-            {l.node}
-          </AbsoluteFill>
-        );
-      })}
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={2.5 * fps}>
+  <DimTheRest
+    blur={3}
+    layers={[
+      { at: 0.8, node: <div style={{ position: 'absolute', left: 260, top: 150 }}><IssuePanel /></div> },
+      { at: 2.0, node: <div style={{ position: 'absolute', left: 860, top: 420 }}><AgentReply /></div> },
+    ]} // `at` in shot-clock seconds: the first layer is still rising at the cut
+  />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `dimTo` (0.28), `rise`, `entry` (0.4 s), `dim` (0.3 s), `blur` on a dimmed layer, `lead` (1 s;
+   `lead={0}` when the first layer arriving is the beat), `clock`, `background`.
+2. *Slots:* each layer's `node` is any UI, positioned by its own absolute content so the layers overlap in place.
+3. *Motion only:* `view(t, props)` in `dim-the-rest.view.ts` gives each layer as a reveal (rise and opacity);
+   `dimAt(t, i)` its dim, for a blur or scale of your own.
+4. *Copy and edit:* the header lists the invariants. The layer type is `DimLayer` (it was `Layer`, which is now the
+   audit's layer).
 
 Each layer is positioned by its own content (absolute children), so they overlap in place.
 

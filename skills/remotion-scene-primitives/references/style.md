@@ -71,7 +71,7 @@ and list them after the main family in the stack.
 | Pop (mobile glass, status icon) | scale 0.6 → 1.05 → 1 | spring `{damping: 12, stiffness: 180}` |
 | Lift away | translateY -60% H, only when the lift is the point | linear: the object's existing speed carried on, never accelerating from rest |
 | Arrival (a window sliding or swinging in) | 95% of the way at 3τ, then still creeping | `1 - exp(-(s - s0) / τ)` (`approach()`); never an ease-out that stops dead |
-| Typing | 12-20 chars/s, caret solid while typing, 1 Hz blink idle | seeded jitter |
+| Typing | a person: ≈6.5-7 effective chars/s (`keyboard-sounds`' `fluent`, the default); ≈4.5-5 composing a prompt (`considered`), ≈8 for a fast typist (`fast`); above about 10 is not human. Caret solid while typing, 1 Hz blink idle | seeded jitter. 12-20 chars/s only for a stylised title or URL type-on, never shown as someone typing. To make typing quicker, cut the middle of the line or speed the whole take up under a speed badge, never raise the rate |
 | Stagger | rows 0.12-0.25 s; words 0.12 s; blocks 0.8-1.2 s; events 0.7-1.5 s; replies ≈3 s | |
 
 No bounce on titles, cards or lockups. Overshoot is reserved for physical things popping (glass controls,
@@ -104,7 +104,8 @@ When a card turns toward the camera, that lit rim is what makes it an object. Bu
   short spends 90% on product, ending on the name over the last shot.
 - **Sound** (not observable in the storyboards; practice from a built short). A low recorded bed that rises with
   the picture and falls away under the end card ([ambient-bed](primitives/ambient-bed.md)), and a key click per
-  character a person types, frame-exact, from the same frame array as the picture. Nothing for things the screen
+  character a person types, frame-exact, from the same schedule as the picture (`keyStrokes()` in `assets/keys.ts`
+  gives `{ frame, code }` strokes for the `keyboard-sounds` skill's `KeyClicks`). Nothing for things the screen
   draws by itself, and nothing on cuts or cards: no whooshes or tones.
 
 ## End cards

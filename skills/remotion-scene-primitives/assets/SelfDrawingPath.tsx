@@ -1,13 +1,18 @@
 import React from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { EASE, clamp } from './tokens';
+import { ramp } from './path';
+import { EASE } from './tokens';
+import { useShotTime } from './useShotTime';
 
 type DrawProps = {
   /** SVG path data, in the coordinates of the enclosing <svg>. */
   d: string;
-  /** Seconds from the Sequence start, and how long the draw takes. */
+  /** Seconds on the shot clock (frame 0 = `lead`) the draw starts, and how long it takes. */
   start?: number;
   duration?: number;
+  /** Seconds of action before frame 0 (1 by default: a path starting at 0 is already drawing at the cut); 0 to see it begin. */
+  lead?: number;
+  /** The shot clock in seconds, if the shot passes its own; wins over `lead`. */
+  clock?: number;
   stroke?: string;
   width?: number;
 };
@@ -16,10 +21,9 @@ type DrawProps = {
  * A hairline that draws itself. `pathLength={1}` normalises the path, so the dash maths needs no
  * getTotalLength() measurement and works for any shape: connectors, trees, strands, outlines.
  */
-export const SelfDrawingPath: React.FC<DrawProps> = ({ d, start = 0, duration = 0.8, stroke = 'rgba(255,255,255,0.6)', width = 1.5 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const p = interpolate(frame, [start * fps, (start + duration) * fps], [0, 1], { ...clamp, easing: EASE.inOut });
+export const SelfDrawingPath: React.FC<DrawProps> = ({ d, start = 0, duration = 0.8, stroke = 'rgba(255,255,255,0.6)', width = 1.5, lead = 1, clock }) => {
+  const t = useShotTime(lead, clock);
+  const p = EASE.inOut(ramp(t, start, start + duration));
   return (
     <path
       d={d}

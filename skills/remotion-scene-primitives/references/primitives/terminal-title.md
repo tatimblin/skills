@@ -4,7 +4,7 @@
 
 *Guide.* Yellow: the mono caps. Red: the block cursor typing them.
 
-Text & titles · kit: `assets/TypeOn.tsx`
+Text & titles · shot: `assets/shots/terminal-title.tsx` (`TerminalTitle`) · kit: `assets/keys.ts`
 
 **Looks like.** Mono caps typed at the centre of a black frame with a solid block cursor: `R█` → `RELEASES█`.
 It holds, clears in one frame to `█`, and types again: `AVAILABLE NOW█`. Then the lockup. A developer-voice
@@ -16,44 +16,30 @@ reveal before the lockup. For other products the sans [title card](title-card.md
 
 | Parameter | Default | Range and notes |
 |---|---|---|
-| speed | 11 chars/s | 10-12 titles; 12-20 a URL |
+| speed | 11 chars/s | a stylised type-on, not a person typing: 10-12 for titles, 12-20 for a URL. If the shot is meant as someone typing, use human rates instead (≈6.5-7 chars/s, `keyboard-sounds`' `fluent`; above about 10 is not human) |
 | cursor | block `0.6em × 1em`, solid while typing, 2 Hz blink idle | |
 | hold | 1 s after each line | |
 | clear | instant (one frame) | |
 | type | mono caps 4.5% of height, 0.12em tracking | |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { TerminalTitle, schedule } from './kit/shots/terminal-title';
+import { keyStrokes } from './kit/keys';
 
-/** Types each line in turn, holds it `hold` s, then clears instantly before the next. */
-export const TerminalTitle: React.FC<{ lines: string[]; cps?: number; hold?: number; start?: number }> = ({ lines, cps = 11, hold = 1, start = 0.3 }) => {
-  const frame = useCurrentFrame();
-  const { fps, height } = useVideoConfig();
-  const t = frame / fps - start;
-  // Find the line on screen now: each takes its typing time plus the hold.
-  let begin = 0;
-  let i = 0;
-  while (i < lines.length - 1 && t >= begin + lines[i].length / cps + hold) {
-    begin += lines[i].length / cps + hold;
-    i++;
-  }
-  const local = t - begin;
-  const n = Math.max(0, Math.min(lines[i].length, Math.floor(local * cps)));
-  const typing = n > 0 && n < lines[i].length;
-  const cursorOn = t >= 0 && (typing || Math.floor(local * 4) % 2 === 0);
-  // A fixed-width box (mono cell 0.6em + 0.12em tracking) so the text grows from a fixed left edge.
-  const cols = Math.max(...lines.map((l) => l.length)) + 1;
-  return (
-    <AbsoluteFill style={{ background: '#000', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: `${cols * 0.72}em`, fontFamily: "'JetBrains Mono', monospace", fontSize: height * 0.045, letterSpacing: '0.12em', color: '#f2f2f3', whiteSpace: 'pre' }}>
-        {lines[i].slice(0, n)}
-        <span style={{ display: 'inline-block', width: '0.6em', height: '1em', verticalAlign: '-0.12em', background: '#f2f2f3', opacity: cursorOn ? 1 : 0 }} />
-      </div>
-    </AbsoluteFill>
-  );
-};
+const lines = ['FEATURE', 'AVAILABLE NOW'];
+<TerminalTitle lines={lines} cps={11} hold={1} start={0.65} /> // a stylised title rate, not human typing
+// sound: one stroke list per line, from the same schedule
+const strokes = schedule({ lines, start: 0.65, fps }).flatMap((s, i) => keyStrokes(lines[i], s.start, 11, fps, `title-${i}`));
 ```
+
+**Customize.**
+1. *Props:* `lines`, `cps`, `hold`, `start` and `seed` (shot-clock seconds; by default the first line is already
+   typing at the cut), `push` (a slow linear push on the type), `lead` (1 s), `size`, `color`, `background`,
+   `clock`.
+2. *Slots:* the lines are plain strings (each character is a key).
+3. *Motion only:* `view(t, props)` in `terminal-title.view.ts` gives the `line`, how many characters are `typed`
+   and the layers; `schedule(props)` gives each line's start and key frames.
+4. *Copy and edit:* characters come only from `keyFrames()`; the header lists the invariants.
 
 The box is as wide as the longest line, centred, and the text is left-aligned inside it, so each line grows
 rightward from a fixed point; re-centring on every key looks jittery.

@@ -4,7 +4,7 @@
 
 *Guide.* Grey: an app window lying as a sheet in 3D, with its slab edge. Blue: the subject panel. Red: one row, a fixed point on the sheet that shows the camera's drift. Yellow: text.
 
-Camera & planes · kit: `assets/TiltedPlane.tsx`
+Camera & planes · shot: `assets/shots/tilted-plane.tsx` (`TiltedShot`), on `assets/TiltedPlane.tsx`
 
 **Looks like.** A real UI view (a window, a panel, a document, a diagram) lies in 3D like a sheet of paper on a
 desk, tilted back and rolled, bleeding off two or more frame edges. The camera never stops: it slides across the
@@ -26,44 +26,32 @@ default container for every UI beat in the 2026 films.
 | thickness | `'md'`, 8 px | `'sm'` 5 px, `'lg'` 14 px; fixed, not scaled by width |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { TiltedShot } from './kit/shots/tilted-plane';
 
-type Pose = { x: number; y: number; zoom: number; tilt: number; turn: number; yaw: number };
-
-/**
- * Puts plane point (x, y) at frame centre and pivots every angle around it, drifting from `from` to `to` at one
- * speed: already moving on the first frame, still moving on the last.
- */
-export const TiltedShot: React.FC<{ width: number; height: number; from: Pose; to: Pose; children: React.ReactNode }> = ({
-  width, height, from, to, children,
-}) => {
-  const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-  const t = frame / durationInFrames; // linear: no ease from rest, no settle
-  const m = (k: keyof Pose) => from[k] + (to[k] - from[k]) * t;
-  return (
-    <AbsoluteFill style={{ background: '#000', perspective: 1600 }}>
-      <div
-        style={{
-          position: 'absolute', left: '50%', top: '50%', width, height,
-          transformOrigin: '0 0',
-          transformStyle: 'preserve-3d', // keeps the panels' thickness; never a filter or mask on this div
-          // 3D needs a transform string: the order is the camera (zoom, angles), then the target.
-          transform: `scale(${m('zoom')}) rotateX(${m('tilt')}deg) rotateY(${m('yaw')}deg) rotateZ(${m('turn')}deg) translate(${-m('x')}px, ${-m('y')}px)`,
-        }}
-      >
-        {children}
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={4 * fps}>
+  <TiltedShot
+    width={1700} height={1100}
+    from={{ x: 520, y: 380, zoom: 0.72, tilt: 32, turn: -12, yaw: -16 }} // 1 s before the cut
+    to={{ x: 1060, y: 600, zoom: 0.86, tilt: 26, turn: -8, yaw: -10 }}   // the last frame
+    focus={[620, 400]}
+  >
+    <WindowChrome width={1700} height={1100} title="Inbox">{/* rows already streaming in */}</WindowChrome>
+  </TiltedShot>
+</Sequence>
 ```
 
-Use it inside a `<Sequence durationInFrames={3 * fps}>` so `durationInFrames` is the shot's length.
+**Customize.**
+1. *Props:* `from`/`to` (or `keys` on the shot clock), `lead` (1 s: frame 0 is a second into the drift; 0 only
+   when the viewer must see the move begin), `seconds` (the Sequence's length), `focus` (a plane point kept in a
+   band, `band`, `blur`), `depth` for a bare sheet, `perspective`, `clock` (output time across trims).
+2. *Slot:* `children` is the sheet: any UI, a window, a page, another skill's terminal screen. Content inside runs
+   on its own clock; give it the same `lead` (StreamIn, TypeOn) so it is mid-action at the cut too.
+3. *Motion only:* `view(t, props)` from `tilted-plane.view.ts` returns `{ pose, focus, layers }`, pure; feed the
+   pose to your own renderer, or to `motionReport()` (`assets/audit.ts`).
+4. *Copy and edit:* the headers of both files list the invariants (one linear or carried move, all on the clock).
 
-**The kit's camera.** `TiltedPlane` moves linearly from `from` to `to` by default and keeps that speed past
-`duration`. For a path through several poses pass `keys={[[0, a], [2.4, b], [5, c]]}` (seconds, poses): it glides
+**The kit's camera.** `TiltedPlane` (which `TiltedShot` uses) runs on the shot clock: `from` is the pose at clock 0, `lead`
+(1 s) before the cut, and `to` the pose on the last frame; it moves linearly and keeps that speed past `duration`. For a path through several poses pass `keys={[[0, a], [2.4, b], [5, c]]}` (seconds, poses): it glides
 through them on a monotone spline, no overshoot, never stopping on a key. Pass `clock` (seconds of output time) to
 run one camera path across a shot's trims, and `ease={EASE.drift}` only for a film's very last move. For an orbit
 or any move you compute, pass the pose per frame as `from`. `poseAt()` gives the pose for any time, `project()`

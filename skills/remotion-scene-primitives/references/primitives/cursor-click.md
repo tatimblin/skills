@@ -4,7 +4,7 @@
 
 *Guide.* Red: the cursor gliding in, and the control's new state after the click. Blue: the control. Yellow: labels.
 
-Input & interaction · kit: `assets/Cursor.tsx`
+Input & interaction · shot: `assets/shots/cursor-click.tsx` (`ClickStep`) · kit: `assets/Cursor.tsx`
 
 **Looks like.** The standard macOS arrow glides to a control on an ease-in-out curve, clicks with a tiny scale
 dip (no ripple, no halo), and the control changes state ("Enable" → "Enabled", a menu opens, a card moves
@@ -21,49 +21,26 @@ column). It holds half a second after the click before the cut. One or two click
 | cursor size | 28 px at 1080p | scale with the UI when zoomed |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { ClickStep } from './kit/shots/cursor-click';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** The cursor glides from `from` to the button, clicks at `clickAt` seconds, and the button's label changes. */
-export const ClickStep: React.FC<{ from: [number, number]; to: [number, number]; clickAt?: number; label: [string, string] }> = ({
-  from, to, clickAt = 1, label,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const c = clickAt * fps;
-  const move = interpolate(frame, [c - 0.7 * fps, c], [0, 1], { ...clamp, easing: Easing.bezier(0.65, 0, 0.35, 1) });
-  const dip = interpolate(frame, [c, c + 3, c + 6], [0, 1, 0], clamp);
-  const done = frame >= c + 2;
-  return (
-    <AbsoluteFill style={{ background: '#0b0c0d' }}>
-      <div
-        style={{
-          position: 'absolute', left: to[0], top: to[1], translate: '-50% -50%', scale: 1 - 0.06 * dip,
-          padding: '14px 26px', borderRadius: 10, fontFamily: "'Inter', sans-serif", fontSize: 28, fontWeight: 500,
-          background: done ? '#1e2a22' : '#1c1d21', color: done ? '#7ee2a8' : '#f2f2f3',
-          boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)',
-        }}
-      >
-        {done ? label[1] : label[0]}
-      </div>
-      <svg
-        width={28} height={39} viewBox="0 0 20 28"
-        style={{
-          position: 'absolute', left: from[0] + (to[0] - from[0]) * move, top: from[1] + (to[1] - from[1]) * move,
-          scale: 1 - 0.12 * dip, transformOrigin: '0 0', filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.45))',
-        }}
-      >
-        <path d="M1 1 L1 22 L6.5 17 L10 26 L13.5 24.5 L10 16 L17.5 16 Z" fill="#000" stroke="#fff" strokeWidth={1.6} strokeLinejoin="round" />
-      </svg>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={1.8 * fps}>
+  <ClickStep from={[420, 860]} to={[1010, 560]} clickAt={1.5} label={['Connect', 'Connected']}>
+    <SettingsPage />
+  </ClickStep>
+</Sequence>
 ```
 
-The kit's `Cursor` takes a list of `{t, x, y, click}` keys for a multi-stop path, and `pressAt()` gives the
-target's pressed state on the same frames.
+**Customize.**
+1. *Props:* `from`, `to`, `clickAt` and `travel` (shot-clock seconds; by default the cursor is already gliding at
+   the cut and clicks 0.5 s in), `lead` (1 s), `size`, `fill`, `stroke`, `background`, `clock`.
+2. *Slots:* `children` is the UI under the cursor; `target({ done, press })` draws the clicked element (centred on
+   `to`) instead of the default `label` button.
+3. *Motion only:* `view(t, props)` in `cursor-click.view.ts` gives the cursor's position (a reveal: it arrives
+   and rests), `press` (0-1) and `done`.
+4. *Copy and edit:* cursor and target share `press`; the header lists the invariants.
+
+The kit's `Cursor` takes a list of `{t, x, y, click}` keys (shot-clock seconds, `lead` 1 s) for a multi-stop path,
+and `pressAt(keys, t)` gives the target's pressed state at the same clock time.
 
 **Variations.**
 - *Macro click:* the element at 3-6× scale, cropped by the frame; right after the click, pull back 2.5 → 1 over

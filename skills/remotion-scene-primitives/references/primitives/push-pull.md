@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the field in focus. Red: the crop the camera pushes to, then pulls back out of. Grey: the browser window.
 
-Camera & planes
+Camera & planes · shot: `assets/shots/push-pull.tsx` (`Camera2D`)
 
 **Looks like.** A face-on view where the only camera is scale and position: it pushes from the whole window into
 the field being edited in about half a second, follows the newest text, then pulls back to the whole page to
@@ -19,51 +19,35 @@ walkthroughs, or any time the viewer needs both the detail and where it lives.
 | push | 0.5 s, `bezier(0.16, 1, 0.3, 1)` | ease-out into the detail |
 | pull-back | 1-1.5 s, `bezier(0.65, 0, 0.35, 1)` | ease-in-out; works as a reveal |
 | zoom | 1 ↔ 2.5 | macro up to 3-4 |
-| hold between moves | 1-2 s | keep a slight 1-2% drift during holds; a hold only for a payoff |
+| hold between moves | 1-2 s | keep a 1-2% drift during holds (the last key's carry); a hold only for a payoff |
+| lead | 1 s | the push is under way on frame 0 |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Camera2D } from './kit/shots/push-pull';
 
-/** Camera keys: at `t` seconds, content point (x, y) is at frame centre at `zoom`. */
-export type CamKey = { t: number; x: number; y: number; zoom: number };
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-export const Camera2D: React.FC<{ keys: CamKey[]; children: React.ReactNode }> = ({ keys, children }) => {
-  const frame = useCurrentFrame();
-  const { fps, width, height } = useVideoConfig();
-  const times = keys.map((k) => k.t * fps);
-  const at = (pick: (k: CamKey) => number) =>
-    interpolate(frame, times, keys.map(pick), { ...clamp, easing: Easing.bezier(0.65, 0, 0.35, 1) });
-  const zoom = at((k) => k.zoom);
-  const x = at((k) => k.x);
-  const y = at((k) => k.y);
-  return (
-    <AbsoluteFill style={{ overflow: 'hidden', background: '#000' }}>
-      <div
-        style={{
-          position: 'absolute',
-          transformOrigin: '0 0',
-          // Order matters (move, then scale about the origin), so this one is a transform string.
-          transform: `translate(${width / 2 - x * zoom}px, ${height / 2 - y * zoom}px) scale(${zoom})`,
-        }}
-      >
-        {children}
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={3.4 * fps}>
+  <Camera2D keys={[{ t: 0, x: 960, y: 540, zoom: 1 }, { t: 1.4, x: 1150, y: 680, zoom: 2.3 }, { t: 4.4, x: 1260, y: 730, zoom: 2.5 }]}>
+    <Page /> {/* laid out at native size from its top-left */}
+  </Camera2D>
+</Sequence>
 ```
 
-Usage: `keys={[{t: 0, x: 960, y: 540, zoom: 1}, {t: 0.5, x: 700, y: 820, zoom: 2.4}, {t: 3, x: 720, y: 760,
-zoom: 2.5}, {t: 4.2, x: 960, y: 540, zoom: 1}]}`. Times must strictly increase. Render the UI at 2× its
-natural size and zoom less if text goes soft at high zoom.
+**Customize.**
+1. *Props:* `keys` (`{ t, x, y, zoom }`: at `t` on the shot clock, content point (x, y) is at frame centre;
+   frame 0 is `lead`, 1 s, so the push above is under way at the cut), `seconds`, `lead`, `clock`, `background`.
+2. *Slot:* `children` is the content: a page, a third-party app, a window on a 1920 × 1080 board. The camera
+   centres on its own box, so it frames correctly inside any container.
+3. *Motion only:* `view(t, props)` in `push-pull.view.ts` gives the pose (`x`, `y`, `zoom`) on a monotone spline.
+4. *Copy and edit:* keep one move per shot (a push that keeps drifting, or a pull that keeps widening); the
+   header lists the invariants.
 
-**Every key is a stop.** `interpolate` with one easing over several keys eases each segment, so this camera
-comes to rest at every key: right for push → hold → pull, the 2025 face-on look inside a third-party app, and
-wrong for a teaser, where the camera should never park. For a path through keys, use `glidePt(s, keys)` and
-`spline(s, keys)` from `assets/path.ts` for x, y and zoom: a monotone curve with continuous speed through every
-key.
+Times must strictly increase. Render the UI at 2× its natural size and zoom less if text goes soft at high zoom.
+Push and pull-back are two shots (or a cut between them): out and back in one shot is a reversal.
+
+**Never a stop on a key.** `Camera2D` glides through its keys on `spline()` (`assets/path.ts`) with carry
+ends: continuous speed through every key, moving on the first and last frame. The 1.x snippet eased each segment
+with `interpolate`, so it came to rest at every key; for the 2025 push → hold → pull inside a third-party app, cut
+between a push shot and a pull shot instead, each still drifting.
 
 **Variations.**
 - *Window on black, bookends:* the whole window small and offset (scale 0.6) on black with a diagonal light

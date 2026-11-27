@@ -4,7 +4,7 @@
 
 *Guide.* Red: the hero, tilting back and carrying on up and away at a steady speed. Yellow: the tagline fading in beneath.
 
-Transitions
+Transitions · shot: `assets/shots/lift-to-tagline.tsx` (`LiftToTagline`)
 
 **Looks like.** The last product object, almost face-on, tilts back and carries on up out of the top of the frame
 at the speed it already had while a two-line tagline fades in below it. The motion never stops between the product section and
@@ -19,38 +19,24 @@ bridge from the demo to the end card in a cut-free film.
 | lift | 2 s, translateY 0 → -60% of height, linear | the object's existing velocity carried on: no acceleration from rest, no settle before it |
 | tilt back | rotateX 5° → 20° | |
 | hero fade | opacity 1 → 0 from 0.7 s to 2 s | |
-| tagline | opacity 0 → 1 over 0.6 s starting 0.5 s in, rise 8 px | holds ~2 s after the lift |
+| tagline | opacity 0 → 1 over 0.6 s per line, line 1 already resolving at the cut, line 2 0.3 s later, rise 8 px | holds ~2 s after the lift |
 | type | 2 lines, sentence case, full stop, ~6% of height | weight 400-500 |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { LiftToTagline } from './kit/shots/lift-to-tagline';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** The hero lifts at one speed (it was already moving: match the speed it had in the shot before). */
-export const LiftToTagline: React.FC<{ hero: React.ReactNode; tagline: [string, string] }> = ({ hero, tagline }) => {
-  const frame = useCurrentFrame();
-  const { fps, height } = useVideoConfig();
-  const lift = frame / (2 * fps); // linear and unclamped: it keeps going until it leaves the frame
-  const heroOpacity = interpolate(frame, [0.7 * fps, 2 * fps], [1, 0], clamp);
-  const tag = interpolate(frame, [0.5 * fps, 1.1 * fps], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
-  return (
-    <AbsoluteFill style={{ background: '#000', perspective: 1400 }}>
-      <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', opacity: heroOpacity, transform: `translateY(${-lift * height * 0.6}px) rotateX(${5 + 15 * lift}deg)` }}>
-        {hero}
-      </AbsoluteFill>
-      <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', paddingTop: height * 0.1 }}>
-        <div style={{ opacity: tag, translate: `0px ${(1 - tag) * 8}px`, textAlign: 'center', fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: height * 0.06, lineHeight: 1.2, letterSpacing: '-0.015em', color: '#f2f2f3' }}>
-          {tagline[0]}
-          <br />
-          {tagline[1]}
-        </div>
-      </AbsoluteFill>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={Math.round(2.6 * fps)}>
+  <LiftToTagline hero={<LastCard />} tagline={['Built for the way', 'you already work.']} rise={324} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `rise` (px/s, match the speed the hero had in the shot before), `tilt` and `tiltRate`, `passAt` (the
+   shot-clock second the hero passes its rest pose; the cut by default), `fade`, `lines` (each line's start: the
+   first is already resolving at the cut), `reveal`, `lift`, `size`, `lead`, `clock`.
+2. *Slots:* `hero` is any UI; `tagline` is one node per line.
+3. *Motion only:* `view(t, props)` in `lift-to-tagline.view.ts` gives the hero (an object) and each line (a reveal).
+4. *Copy and edit:* the hero lifts at one speed and never settles; the header lists the invariants.
 
 **Variations.** Drop the tagline and let the hero lift into black, then cut to the [end card](end-card.md); or
 lift the whole [card cascade](card-cascade.md)'s last card.

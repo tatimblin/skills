@@ -1,53 +1,83 @@
 ---
 name: remotion-scene-primitives
-description: A library of scene primitives for product teaser, launch and demo videos of any app, website or UI (web app, desktop app, mobile app, website, CLI) built in Remotion - tilted UI planes with depth of field and slab edges, browser, desktop and phone frames, streamed results, typed inputs, status lines, self-drawing diagrams, title and end cards - each with parameters, a working frame-driven TSX snippet, a primary-colour visual guide of the move and deep links to where it was observed, plus a house style distilled from 26 recent software launch films, beat sheets for 15, 30 and 45 second films in 16:9 or 9:16, and a script to study any film's storyboard yourself. Use when making a product teaser, launch film, feature announcement, changelog video or social short in Remotion, when asked to make a video "look like a launch film", when choosing shots, pacing, type and end cards for a software product video, or when studying how a reference film is cut.
+description: Scene primitives for product teaser, launch and demo videos of any app, website or CLI in Remotion - forty directed shots as customizable components (tilted UI planes with depth of field, browser, desktop and phone frames, streamed results, typed inputs, self-drawing diagrams, title and end cards) that cut in already in motion and pass a motion audit, each with a visual guide, plus a house style from 26 software launch films and 15-45 s beat sheets in 16:9 or 9:16. Use when making a product teaser, launch film, feature announcement or social short in Remotion, when asked to make a video "look like a launch film", when choosing shots, pacing, type and end cards, or when studying how a reference film is cut.
 ---
 
 # Remotion scene primitives
 
 A kit for cutting a launch film for any software product in Remotion (a web app, a website, a desktop or mobile
-app, a CLI): forty named shots, each a short reference with a working component and a visual guide, and the
+app, a CLI): forty named shots, each a component you customize and a short reference with a visual guide, and the
 rules that make them add up to a film. The patterns were observed in 26 of Linear's public launch films (March 2025
-to October 2026, at one frame per second) and tested in a built launch short; each primitive links to the moments
-it was seen in. They are craft, not a look to copy: use them with your own product, your own copy and your own
-marks; never copy another company's logo, wordmark, assets or lines.
+to October 2026, at one frame per second) and tested in built shorts; each primitive links to the moments it was
+seen in. They are craft, not a look to copy: use them with your own product, copy and marks; never copy another
+company's logo, wordmark, assets or lines.
+
+## Cut into motion
+
+The commonest failure: a shot whose first frame is a still picture. The windows sit parked, rows wait, the text
+field is empty, and everything starts moving on frame 0 together with (or after) the camera. A cut should land on
+a scene that is already in motion.
+
+**Rule.** Frame 0 of a shot is a moment *inside* the action: the camera, every object and the content are all in
+progress. Only the beat's subject (the one thing the viewer must see begin) may start on screen.
+
+```tsx
+const s = frame / fps;                       // wrong: the shot's clock starts at the cut, so everything starts at rest
+const p = interpolate(frame, [0, 20], [0, 1], { ...clamp, easing: EASE.out });
+const t = useShotTime();                     // right: frame / fps + lead, frame 0 is 1 s into the action
+const p = approach(t, 0, 0.5);               // already 86% in and still moving at the cut
+```
+
+Every shot in `assets/shots/` and every moving kit component (`TiltedPlane`, `StreamIn`, `TypeOn`,
+`SelfDrawingPath`, `Cursor`) runs on this shot clock: `shotTime(frame, fps, lead = 1)` in `assets/path.ts`,
+`useShotTime(lead?, clock?)` in `assets/useShotTime.ts`. Author every time in a shot (keys, starts, staggers) on
+it. Pass `lead={0}` only to the beat's subject; pass `clock` (output seconds) to run a shot across trims. Then
+check it: `motionReport()` in `assets/audit.ts` fails any shot that starts from rest (below).
 
 ## Resolving the kit path
 
-Snippets in `references/primitives/` are self-contained. The polished, reusable versions live in `assets/` beside
-this file. Resolve the directory once and copy what you need into the video project's `src/`:
+Resolve the skill directory once and copy the kit into the video project (it needs only `remotion` and `react`;
+`AmbientBed` also needs `@remotion/media`):
 
 ```bash
 SKILL_DIR=/absolute/path/to/remotion-scene-primitives   # the directory containing this SKILL.md
-cp "$SKILL_DIR"/assets/{tokens.ts,TiltedPlane.tsx,DepthOfField.tsx} src/scenes/
+cp -R "$SKILL_DIR"/assets src/kit                        # the kit, its shots and the audit, imports intact
 ```
 
-Installed as a Claude Code plugin, that path is `"$CLAUDE_PLUGIN_ROOT"`. The kit needs only `remotion` and
-`react`: `tokens.ts` (palette, fonts, easings), `path.ts` (camera curves that never start from rest: `spline`,
-`glide`, `glidePt`, `steady`, `approach`), `TiltedPlane` (with `project()` and `bandAlong()`; copy `path.ts` and
-`Slab.tsx` with it), `DepthOfField`, `StreamIn`, `TypeOn` (with
-`keyFrames()` for key-click sync), `SelfDrawingPath` and `Comet`, `EndCard` (`Line`, `Lockup`), the frames
-`BrowserChrome`, `WindowChrome` and `PhoneFrame` (each a slab with a visible edge; copy `Slab.tsx` with them, and
-`WindowChrome.tsx` with `BrowserChrome`), `BlockGlyph` (block and box characters as rects), `Cursor` (with
-`pressAt()`), and `AmbientBed` (a looped recorded bed with fades; it also needs `@remotion/media`).
+Installed as a Claude Code plugin, that path is `"$CLAUDE_PLUGIN_ROOT"`. What is in it:
+
+- **Shots** (`assets/shots/<slug>.tsx`, one per primitive): `TiltedShot`, `OrbitShot`, `StreamList`, `ArcIn`,
+  `PaperStack`, `PhoneMacro`, `EndSequence`... each beside a pure `<slug>.view.ts`.
+- **Pure core** (no Remotion; node can test it): `path.ts` (the shot clock, `spline`, `glide`, `glidePt`, `steady`,
+  `approach`, `springAt`, `bezier`, `poseAt`, `project`, `bandAlong`), `tokens.ts` (palette, fonts, easings, type
+  sizes), `keys.ts` (`keyFrames`, `codeFor`, and `keyStrokes()`: the schedule `TypeOn` draws as `{ frame, code }` strokes for
+  the `keyboard-sounds` skill's `<KeyClicks strokes>`), `audit.ts` (`motionReport`, `formatReport`).
+- **Components**: `TiltedPlane`, `DepthOfField`, `StreamIn`, `TypeOn`, `SelfDrawingPath` and `Comet`, `Cursor`
+  (with `pressAt`, `cursorAt`), `EndCard` (`Line`, `Lockup`), the frames `BrowserChrome`, `WindowChrome` and
+  `PhoneFrame` (each a slab with a visible edge, `Slab.tsx`), `BlockGlyph` (block and box characters as rects),
+  `AmbientBed` (a looped recorded bed with fades).
+
+## Shots are components
+
+Each shot is customizable in layers, from least to most invasive; every primitive file has a *Customize* section:
+
+1. **Props with good defaults**: pose keys, `lead`, durations, a focus target, `depth`.
+2. **Content slots**: `children`, or named slots (`front`/`back`, `screen`, `hero`, `rows`), so any UI fits,
+   including another skill's component (a terminal screen) without this kit importing it.
+3. **Motion only**: `view(t, props) → { pose?, focus?, layers: { id, x, y, z?, rx?, ry?, rz?, opacity? }[] }` from
+   `<slug>.view.ts` is pure: reuse the motion with your own rendering, or audit it.
+4. **Copy and edit**: each file's header names the invariants to keep.
 
 ## Visual guides
 
-Every primitive file opens with a thumbnail strip: three frames (start, middle, end of the move) of the kit's own
-motion played on a schematic placeholder interface, never a real product. Read the strip before the prose. The
-colours are roles, the same in every guide:
-
-| Colour | Role |
-|---|---|
-| **blue** `#1f5cff` | the subject: what the shot is about, the thing in focus |
-| **red** `#ff2a2a` | what moves or changes in this primitive: the new row, the typed text, the cursor, the swapped word (red wins when the subject itself is the mover) |
-| **yellow** `#ffd400` | text placeholders: bars for lines of type; real words only where the primitive is about words |
-| greys `#1c1c1e` `#2d2d2f` `#6b6b70` | chrome and containers (windows, rows, slab edges) on the films' black |
-
-The guides are reproducible: `guides/` holds a Remotion source (`GuideRoot.tsx`, one composition per primitive,
-built from the `Placeholder.tsx` blocks and the kit's `assets/`) and `guides/render.mjs`, which renders them in a
-scratch Remotion project (never inside the skill) and writes `references/primitives/img/<slug>.webp`. Its header
-has the steps. Add a guide with every new primitive.
+Every primitive file opens with a thumbnail strip: three frames (start, middle, end) of the shot itself, played
+on a schematic placeholder interface, never a real product. Read the strip before the prose. Colours are roles:
+**blue** `#1f5cff` the subject, the thing in focus; **red** `#ff2a2a` what moves or changes (the new row, the typed
+text, the cursor; red wins when the subject is the mover); **yellow** `#ffd400` text placeholders; greys
+`#1c1c1e` `#2d2d2f` `#6b6b70` chrome and containers on the films' black. The guides are reproducible: `guides/`
+holds a Remotion source (`GuideRoot.tsx`, one composition per primitive, rendering `assets/shots` on
+`Placeholder.tsx` blocks) and `guides/render.mjs`, which renders them in a scratch project (never inside the
+skill) into `references/primitives/img/<slug>.webp`; its header has the steps. Add a guide with every new shot.
 
 ## Workflow
 
@@ -61,12 +91,13 @@ has the steps. Add a guide with every new primitive.
    diagrams, mono caps: features with no screen worth showing). Don't mix two in one scene.
 4. **Beat sheet.** Fill a template below with real product moments. One payoff per beat; the rest of the beat
    just happens.
-5. **Primitives.** Map each beat to a primitive from the index; read its file for parameters and code.
-6. **Build.** Scenes as components in `<Series>`/`<Sequence>`; fonts bundled and loaded before the first frame
-   (see [references/style.md](references/style.md)); everything driven by `useCurrentFrame()`.
+5. **Primitives.** Map each beat to a primitive from the index; read its file for parameters, usage and how to
+   customize it.
+6. **Build.** Shots in `<Series>`/`<Sequence>`, each on the shot clock; fonts bundled and loaded before the first
+   frame (see [references/style.md](references/style.md)); everything driven by the frame, nothing by state.
 7. **Check.** Render stills at the start, middle and end of every beat (`npx remotion still … --frame=N`), and
-   every 0.5 s across any span you reworked; watch the full film at speed before polishing any one shot. Then run
-   [Review your own cut](#review-your-own-cut) on it and fix what fails before showing anyone.
+   every 0.5 s across any span you reworked; frame 0 of each shot must already show motion. Watch the full film at
+   speed before polishing any one shot. Then run [Review your own cut](#review-your-own-cut) and fix what fails.
 
 ## House style (weighted to 2026)
 
@@ -83,8 +114,8 @@ has the steps. Add a guide with every new primitive.
   in view to land on a beat. Beats happen inside the frame while the camera keeps going. Every object makes one
   move too: a window that slides in, then pans, then reframes has made three. Cut when the story moves on, not
   every 2-4 s; a long shot with only a slight drift is fine when the action carries it. Break this rarely, on
-  purpose. In code: linear moves or `glide()` through keys (`assets/path.ts`), never an ease from rest at a shot's
-  start.
+  purpose. In code: the shot clock, linear moves or `glide()` through keys (`assets/path.ts`), never an ease from
+  rest at a shot's start ([Cut into motion](#cut-into-motion)).
 - **Panels are slabs, not paper.** A window, card or phone in 3D shows a thin edge, a bright bevel line and a muted
   body (`depth: 'sm' | 'md' | 'lg'` on the kit's frames, 8 px by default; `assets/Slab.tsx` for any card).
 - **Rhythm.** Variety comes from the action and from the next shot, not from a wide → close → macro plan inside
@@ -198,77 +229,67 @@ subject in the centre 60% so it survives crops. For 9:16 (1080 × 1920):
 
 ## Honesty
 
-- **Show the real product.** Capture real screens and real output (or rebuild them from captured text);
-  every on-screen string should exist in the product. No invented features, counts or integrations.
-- **Mark model time.** If a model or agent took four minutes, the film either shows a timer that lands on the
-  real total, or says "4 min later". Never imply instant results. In scripts, mark model-written lines
-  `[model]`: the recording decides those words.
-- **Credit and marks.** Partner marks only with permission and per their guidelines; your own mark on the end
-  card; no imitation of another company's brand.
+- **Show the real product.** Real screens and output (or rebuilt from captured text); every on-screen string
+  exists in the product. No invented features, counts or integrations.
+- **Mark model time.** If an agent took four minutes, show a timer landing on the real total or say "4 min
+  later"; never imply instant results. Mark model-written lines `[model]` in scripts: the recording decides them.
+- **Credit and marks.** Partner marks only with permission; your own mark on the end card; no imitation of
+  another company's brand.
 
 ## Study a film yourself
 
-To learn a reference film's cut (or extend this kit), read its storyboard: YouTube's scrub-bar thumbnails, about
-one frame a second.
-
-1. **Find films.** `python3 "$SKILL_DIR"/scripts/fetch-storyboard.py --list --out /tmp/study --after 2026-01-01 URL` prints
-   `id | date | title` for a playlist or channel URL (it reads the page's `"videoId":"…"` entries, about the first
-   100, and each watch page's `"publishDate"`) without downloading; keep the ones worth studying.
-2. **Fetch.** `python3 "$SKILL_DIR"/scripts/fetch-storyboard.py --out /tmp/study ID_OR_URL…` takes ids, watch URLs, youtu.be and
-   /shorts/ links, and playlist URLs; prints one line per video and skips ones already in the directory. Each gets
-   `/tmp/study/<id>/sheetN.png` and `index.json` (frame size, interval, cols × rows).
-3. **Read the sheets.** Each sheet is a `cols × rows` grid, row-major: frame `k` of sheet `n` shows the film at
-   `(n × cols × rows + k) × interval_ms`. Frames are about 320 px wide at one per second (slower for long videos),
-   so every time is ±0.5 s and every angle ±5-10°.
-4. **Write a shot table.** View each sheet with the image-reading tool and note one row per shot:
-   `| Time | Size | Camera (angle, move) | On screen | In / out | Type |`, then a few lines of techniques. Map each
-   shot onto a primitive here; for a move none covers, draft a new primitive file in the house format (looks like,
-   use when, parameters, snippet, variations, pairs with, seen in with deep links) and add its guide.
-5. **Fan out.** For a big playlist, give each subagent a few films (fetch, read, write their tables), then merge
-   the tables into patterns yourself.
-6. **Keep it local.** Storyboards are someone else's footage: keep them in a scratch directory, never commit them,
-   never ship them in a skill. Cite moments as links (`[Film @ 0:12](https://www.youtube.com/watch?v=ID&t=12s)`);
-   the schematic guides are what a skill ships.
+To learn a reference film's cut or extend this kit, read its storyboard (YouTube's scrub-bar thumbnails, about one
+frame a second) with `scripts/fetch-storyboard.py`: the steps, the shot-table format and the rules for keeping
+someone else's footage local are in [references/study.md](references/study.md).
 
 ## Review your own cut
 
-Before showing a cut, run this on it and fix what fails:
+Before showing a cut, run this on it and fix what fails. Checks 1-3, 6 and 7 are computed: write the composition so
+everything a frame shows comes from pure functions, one `view(t)` per shot (the shots' own, or your
+`frameView(t) → { pose, focus, layers }`), and run `motionReport(view, { frames, fps, lead, beats })` from
+`assets/audit.ts` on each (in node, or in `calculateMetadata`). `formatReport()` prints the numbers: "the window
+waits for the camera" becomes `FAIL static: object "window" is static while the camera moves`.
 
-1. **Shots that start from rest.** For each shot, the camera's and every object's speed on its first and last
-   frame: any zero is a fail (unless it is the film's last frame).
-2. **Direction changes.** Per shot, count reversals or stops of each camera parameter (x, y, zoom, tilt, turn,
-   yaw) and each object's path: more than zero is a fail unless the script names it as the one exception.
-3. **Moves per object per shot.** Count distinct moves (a slide, then a pan, then a reframe = 3). More than one
-   is a fail.
-4. **Racks.** Count focus-band moves in the film: more than one per shot, or about three per 30 s, needs a payoff
-   named for each.
+Give each layer a `kind`. `object` (the default: a window, card, phone) must keep moving through the shot.
+`reveal` (a row, word, chip) arrives and may rest. `stepped` is for content that changes in discrete steps, such as a
+recorded terminal screen (a 30 Hz take played at 60 fps), where every new screen would count as one more move.
+Encode it as a field that changes on each step, for example `{ id: 'screen', kind: 'stepped', x: indexOfShownFrame }`.
+It skips the move, velocity and rest checks. Instead, `hold` fails it when it shows one step for longer than
+`maxHold` ms (default 120; set it per layer or in the options). A `stepped` layer counts as content for
+`content-paused`. `audit.ts` imports `./path`, so keep it next to `path.ts` (as `cp -R assets src/kit` does).
+
+1. **Shots that start from rest.** `start-at-rest` / `end-at-rest`: the camera's or an object's speed on the first
+   or last frame is under 5% of its peak (an ease from rest, an approach with no drift). Fail, unless it is the
+   film's last frame. `content-paused` / `static`: no reveal or stepped layer in flight in the first 0.1 s, or an
+   object parked while the camera moves: the paused-scene bug. `hold`: a `stepped` layer (a replayed screen) holds
+   one step longer than `maxHold` (120 ms by default), so it reads as a freeze.
+2. **Direction changes.** `reversal`: a velocity sign change in any camera field or object path. Fail unless the
+   script names it as the one exception.
+3. **Moves per object per shot.** `moves`: runs of motion separated by stillness. More than one is a fail. Not
+   applied to `stepped` layers: their steps are judged by `hold` instead.
+4. **Racks.** The report counts focus moves (`focus.racks`, `focus.travel`): more than one per shot, or about
+   three per 30 s, needs a payoff named for each.
 5. **Emphasis budget.** Count macros, push-ins on a payoff, whips and holds. Name each one's payoff; cut any that
    only make a string readable.
-6. **Rigid groups.** Any two objects whose transforms change by the same amount every frame are moving as one:
-   give each its own path.
-7. **Timed to the edit.** Does any camera key sit on a beat's timestamp? Move it off, or justify it.
+6. **Rigid groups.** `rigid`: two layers whose per-frame deltas are equal on every frame move as one; give each
+   its own path.
+7. **Timed to the edit.** `camera-on-beat`: pass the beats' times as `beats` and the report fails any change in
+   the camera's move (`kinks`, where a key bends it) within two frames of one. Move the key off, or justify it.
 8. **Dead time.** List every stretch where nothing new appears for more than about 0.6 s outside a payoff, and
    trim it. Shorter is better: look for cuts every round, unasked.
 9. **9:16 composition.** Windows narrow and page-like? Do they overlap? Does the front window cover most of the
    back one? Are stacked windows the same size? Any empty window area that could be cropped?
 10. **End.** Does anything lift, settle or turn in the last two seconds? Is there a card the film didn't need?
 
-Checks 1-4, 6 and 7 can be computed, not judged from stills. Write the composition so everything a frame shows
-comes from one pure function, `frameView(frame) → { shot, pose, focus, layers: [{ id, x, y, z, rx, ry, rz }] }`
-(the kit's `poseAt()` gives a `TiltedPlane`'s pose), and render from it. Then a small script beside the
-composition (or `calculateMetadata`) samples it at every frame and prints, per shot: the speed of each field on
-the first and last frame, the sign changes of each field's velocity, the number of frames the focus point moves
-and how far, and any two layers whose per-frame deltas are equal. "The focus moves too much" becomes "seven racks,
-1900 px of band travel"; fix the numbers before anyone watches.
-
 ## Pitfalls
 
 - **Everything is a highlight.** A rack on every row, a push-in on every payoff, a cut per beat and a card per
   idea make a film where nothing stands out. Let most things exist; spend emphasis on one or two moments.
 - **Eased from rest.** An ease-in-out from one pose to the next starts every shot at zero speed and settles at
-  its end; `interpolate` with one easing over several keys stops at every key. Use linear moves, `glide()` through
-  keys and `approach()` for arrivals (`assets/path.ts`); keep `EASE.drift` for a film's very last move.
-
+  its end; `interpolate` with one easing over several keys stops at every key; `interpolate(frame, [0, n], ...,
+  { ...clamp, easing })` starts every object at rest on the cut. Use the shot clock, linear moves, `glide()`
+  through keys and `approach()` plus a drift for arrivals (`assets/path.ts`); keep `EASE.drift` for a film's very
+  last move.
 - **Seams on fractional grids.** Block and box-drawing characters rendered as glyphs on a 13.2 px cell (or any
   scaled plane) leave hairlines between cells. Draw them as rects with ~0.6 px bleed (`assets/BlockGlyph.tsx`).
 - **Depth of field costs.** It renders the scene twice plus a big blur: 2-3× the render time. One band per frame,

@@ -1,16 +1,18 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { DepthOfField } from '../../assets/DepthOfField';
-import { lerp } from '../../assets/path';
+import { lerp, ramp, shotTime } from '../../assets/path';
+import { ArcIn } from '../../assets/shots/arc-in';
+import { OrbitShot } from '../../assets/shots/camera-orbit';
+import { CardCascade } from '../../assets/shots/card-cascade';
+import { DepthStack } from '../../assets/shots/depth-stack';
+import { SegmentedMacro } from '../../assets/shots/macro-detail';
+import { PaperStack } from '../../assets/shots/paper-stack';
+import { Camera2D } from '../../assets/shots/push-pull';
+import { TiltedShot } from '../../assets/shots/tilted-plane';
 import { TiltedPlane, bandAlong, poseAt, type Pose } from '../../assets/TiltedPlane';
-import { EASE, clamp } from '../../assets/tokens';
-import { ArcIn } from '../../snippets/arc-in';
-import { OrbitShot } from '../../snippets/camera-orbit';
-import { CardCascade } from '../../snippets/card-cascade';
-import { DepthStack } from '../../snippets/depth-stack';
-import type { CamKey } from '../../snippets/push-pull';
+import { EASE } from '../../assets/tokens';
 import { AppWindow, Bar, Box, Field, Lines, Row } from '../Placeholder';
-import { PaperStack } from '../../snippets/paper-stack';
 import { G, PANEL, VPANEL } from '../tokens';
 
 /** The main area of a generic app: a header, one blue card (the subject), then rows; `marker` makes one row red. */
@@ -27,7 +29,7 @@ const AppBody: React.FC<{ w: number; marker?: boolean }> = ({ w, marker }) => (
 );
 
 export const TiltedPlaneGuide: React.FC = () => (
-  <TiltedPlane
+  <TiltedShot
     width={1700}
     height={1100}
     from={{ x: 520, y: 380, zoom: 0.72, tilt: 32, turn: -12, yaw: -16 }}
@@ -36,7 +38,7 @@ export const TiltedPlaneGuide: React.FC = () => (
     <AppWindow width={1700} height={1100}>
       <AppBody w={1200} marker />
     </AppWindow>
-  </TiltedPlane>
+  </TiltedShot>
 );
 
 const ROW_H = 110;
@@ -46,13 +48,17 @@ const ROW_LEFT = 190;
 /** A row's centre on the sheet, px. */
 const rowAt = (i: number): [number, number] => [ROW_LEFT + 660, ROW_TOP + ROW_H / 2 + i * (ROW_H + ROW_GAP)];
 
-/** A sheet of rows rolled and tilted in 3D; the band lies along its rows and racks once, from row 1 to row 5. */
+/**
+ * A sheet of rows rolled and tilted in 3D; the band lies along its rows and racks once, from row 1 to row 5. On the
+ * shot clock (lead 1 s): the camera is mid-drift at the cut, the rack (the payoff) starts 0.6 s in.
+ */
 export const DepthOfFieldGuide: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const t = shotTime(frame, fps);
   const cam = { from: { x: 850, y: 560, zoom: 0.8, tilt: 30, turn: -16, yaw: -8 }, to: { x: 880, y: 590, zoom: 0.84, tilt: 28, turn: -18, yaw: -6 } };
-  const pose: Pose = poseAt(cam, frame / fps, fps, 2);
-  const k = interpolate(frame, [0.6 * fps, 1.4 * fps], [0, 1], { ...clamp, easing: EASE.inOut });
+  const pose: Pose = poseAt(cam, t, fps, 3);
+  const k = EASE.inOut(ramp(t, 1.6, 2.4));
   const [r1, r5] = [rowAt(1), rowAt(5)];
   const frameSize = { width: PANEL.w, height: PANEL.h };
   const focus = bandAlong(pose, [lerp(k, r1[0], r5[0]), lerp(k, r1[1], r5[1])], frameSize);
@@ -88,34 +94,9 @@ export const DepthOfFieldGuide: React.FC = () => {
   );
 };
 
-/**
- * The push-pull snippet's Camera2D, with the frame fixed at one panel: the snippet centres on useVideoConfig()'s
- * width and height, which inside a guide strip are the whole strip's.
- */
-const Camera: React.FC<{ keys: CamKey[]; children: React.ReactNode }> = ({ keys, children }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const times = keys.map((k) => k.t * fps);
-  const at = (pick: (k: CamKey) => number) => interpolate(frame, times, keys.map(pick), { ...clamp, easing: EASE.inOut });
-  const zoom = at((k) => k.zoom);
-  return (
-    <AbsoluteFill style={{ overflow: 'hidden', background: G.black }}>
-      <div style={{ position: 'absolute', transformOrigin: '0 0', transform: `translate(${PANEL.w / 2 - at((k) => k.x) * zoom}px, ${PANEL.h / 2 - at((k) => k.y) * zoom}px) scale(${zoom})` }}>
-        {children}
-      </div>
-    </AbsoluteFill>
-  );
-};
-
+/** The push, mid-move at the cut, gliding on into the blue field and still drifting at the end (the pull is its own shot). */
 export const PushPullGuide: React.FC = () => (
-  <Camera
-    keys={[
-      { t: 0, x: 960, y: 540, zoom: 1 },
-      { t: 0.6, x: 1160, y: 690, zoom: 2.4 },
-      { t: 2, x: 1180, y: 690, zoom: 2.45 },
-      { t: 3.2, x: 960, y: 540, zoom: 1 },
-    ]}
-  >
+  <Camera2D>
     <div style={{ position: 'relative', width: 1920, height: 1080, background: G.black }}>
       <div style={{ position: 'absolute', left: 110, top: 70 }}>
         <AppWindow width={1700} height={940} kind="browser" depth={0}>
@@ -130,34 +111,31 @@ export const PushPullGuide: React.FC = () => (
       {/* The crop the camera pushes to: 1920 / 2.4 by 1080 / 2.4 around the field. */}
       <div style={{ position: 'absolute', left: 1160 - 400, top: 690 - 225, width: 800, height: 450, boxShadow: `inset 0 0 0 10px ${G.red}`, borderRadius: 8 }} />
     </div>
-  </Camera>
+  </Camera2D>
 );
 
-export const MacroDetailGuide: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const p = spring({ frame: frame - 0.8 * fps, fps, config: { damping: 200 }, durationInFrames: 0.3 * fps });
-  const w = 150;
-  return (
-    <AbsoluteFill style={{ background: G.black, alignItems: 'center', justifyContent: 'center' }}>
-      {/* Neighbours, falling into blur. */}
-      <div style={{ position: 'absolute', left: -200, top: 320, filter: 'blur(14px)', opacity: 0.6 }}>
-        <Row w={700} />
-      </div>
-      <div style={{ position: 'absolute', right: -240, top: 640, filter: 'blur(14px)', opacity: 0.6 }}>
-        <Row w={760} />
-      </div>
-      <div style={{ scale: 3.2, position: 'relative', display: 'flex', padding: 6, borderRadius: 18, background: G.blue }}>
-        <div style={{ position: 'absolute', top: 6, bottom: 6, left: 6, width: w, borderRadius: 13, background: G.red, translate: `${p * w}px 0px` }} />
-        {[70, 90, 60].map((bw, i) => (
-          <div key={i} style={{ position: 'relative', width: w, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Bar w={bw} h={12} />
-          </div>
-        ))}
-      </div>
-    </AbsoluteFill>
-  );
-};
+/** The control at macro, pushing and drifting; the red indicator slides once (the beat), neighbours in blur. */
+export const MacroDetailGuide: React.FC = () => (
+  <SegmentedMacro
+    options={[70, 90, 60].map((bw, i) => <Bar key={i} w={bw} h={12} />)}
+    width={150}
+    height={52}
+    pad={6}
+    track={G.blue}
+    indicator={G.red}
+    around={
+      <>
+        {/* Neighbours, falling into blur. */}
+        <div style={{ position: 'absolute', left: -200, top: 320, filter: 'blur(14px)', opacity: 0.6 }}>
+          <Row w={700} />
+        </div>
+        <div style={{ position: 'absolute', right: -240, top: 640, filter: 'blur(14px)', opacity: 0.6 }}>
+          <Row w={760} />
+        </div>
+      </>
+    }
+  />
+);
 
 const Panel: React.FC<{ fill: string }> = ({ fill }) => (
   <Box w={720} h={450} color={fill} pad={56}>
@@ -166,7 +144,7 @@ const Panel: React.FC<{ fill: string }> = ({ fill }) => (
 );
 
 export const DepthStackGuide: React.FC = () => (
-  <DepthStack panels={[<Panel key="a" fill={G.blue} />, <Panel key="b" fill={G.red} />, <Panel key="c" fill={G.red} />]} stagger={0.6} />
+  <DepthStack panels={[<Panel key="a" fill={G.blue} />, <Panel key="b" fill={G.red} />, <Panel key="c" fill={G.red} />]} />
 );
 
 const slab = (fill: string) => <Box w={860} h={500} color={fill} r={24} />;
@@ -228,7 +206,7 @@ const Sheet: React.FC<{ fill: string; card?: boolean; w?: number; h?: number }> 
 
 /** A red window swings in on one arc over the grey one, its blue card landing, and keeps creeping. */
 export const ArcInGuide: React.FC = () => (
-  <ArcIn back={<Sheet fill={G.chrome2} />} front={<Sheet fill={G.red} card />} w={900} h={600} start={62} radius={1300} tau={0.55} offset={[150, 150]} view={{ tilt: 20, turn: -8, zoom: 0.78 }} />
+  <ArcIn back={<Sheet fill={G.chrome2} />} front={<Sheet fill={G.red} card />} w={900} h={600} start={62} radius={1300} tau={0.55} offset={[150, 150]} camera={{ tilt: 20, turn: -8, zoom: 0.78 }} />
 );
 
 /** 9:16: the blue sheet arrives from close and above over the red one; each drifts its own way. */
@@ -242,7 +220,7 @@ export const PaperStackGuide: React.FC = () => (
       zoom={0.95}
       sheets={[
         { content: <Sheet fill={G.red} w={720} h={980} />, at: { x: -70, y: -170 }, drift: { y: -18, z: -30, rz: -0.8 }, dim: 0.35, soft: 1.5 },
-        { content: <Sheet fill={G.blue} w={720} h={980} />, at: { x: 90, y: 150, z: 30, rz: 3 }, drift: { x: 14, rz: 0.9, ry: -2.5 }, enter: { y: -700, z: 500, rz: -8, tau: 0.8 } },
+        { content: <Sheet fill={G.blue} w={720} h={980} />, at: { x: 90, y: 150, z: 30, rz: 3 }, drift: { x: 26, y: 8, rz: 0.9, ry: -2.5 }, enter: { y: -700, z: 500, rz: -8, tau: 0.8 } },
       ]}
     />
   </AbsoluteFill>

@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the message. Red: highlight bars wiping in behind the marked phrases, one after another. Yellow: text.
 
-Reveals & streams
+Reveals & streams · shot: `assets/shots/highlight-sweep.tsx` (`ParseHighlight`)
 
 **Looks like.** Translucent bars wipe in left to right behind text, one after another. Three uses of one move:
 key phrases in a message light up as the agent reads them; removed and added lines of code get red and green bars
@@ -22,41 +22,25 @@ actions.
 | selection | `rgba(accent, .22)` | the product's own selection colour |
 
 ```tsx
-import React from 'react';
-import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { ParseHighlight } from './kit/shots/highlight-sweep';
 
-export type Run = { text: string; mark?: boolean };
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** A sentence whose marked runs get a highlight bar, one after another from `start` seconds. */
-export const ParseHighlight: React.FC<{ runs: Run[]; start?: number; stagger?: number; color?: string }> = ({
-  runs, start = 0.4, stagger = 0.3, color = 'rgba(255,255,255,0.15)',
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  let k = 0;
-  return (
-    <span style={{ color: '#f2f2f3' }}>
-      {runs.map((r, i) => {
-        if (!r.mark) return <span key={i}>{r.text}</span>;
-        const s = (start + k++ * stagger) * fps;
-        const p = interpolate(frame, [s, s + 0.3 * fps], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
-        return (
-          <span key={i} style={{ position: 'relative', display: 'inline-block' }}>
-            <span
-              style={{
-                position: 'absolute', inset: '-0.08em -0.15em', borderRadius: 4, background: color,
-                scale: `${p} 1`, transformOrigin: 'left center',
-              }}
-            />
-            <span style={{ position: 'relative' }}>{r.text}</span>
-          </span>
-        );
-      })}
-    </span>
-  );
-};
+<ParseHighlight
+  stagger={0.3}
+  runs={[
+    { text: 'Can you move the ' }, { text: 'billing export', mark: true },
+    { text: ' to ' }, { text: 'Friday', mark: true }, { text: '?' },
+  ]}
+/>
 ```
+
+**Customize.**
+1. *Props:* `start` and `stagger` (shot-clock seconds), `wipe` (0.3 s), `color`, `lead` (1 s: the sweep is under
+   way at the cut; `lead={0}` when the first bar is the beat), `clock`, `style`.
+2. *Slots:* `runs` are the text; `renderRun` draws a run yourself (a diff line, a code token, a selected row) with
+   the bar still behind it.
+3. *Motion only:* `view(t, props)` in `highlight-sweep.view.ts` gives each bar as a reveal whose `scale` is its
+   wipe (0-1, origin left): use it for diff bars or selection washes.
+4. *Copy and edit:* the header lists the invariants.
 
 **Variations.**
 - *Diff sweep:* each code line is a row with a full-width bar behind it (`scale: ${p} 1`, origin left), coloured

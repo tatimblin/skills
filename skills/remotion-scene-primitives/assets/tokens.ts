@@ -1,8 +1,12 @@
 /**
  * Shared tokens for the kit: the palette, the font stacks, the easing vocabulary and a clamp shorthand.
- * Copy this file with any of the components beside it. Load the fonts yourself (see references/style.md).
+ * Copy this file (and path.ts, which it uses for the curves) with any of the components beside it. Load the fonts
+ * yourself (see references/style.md). Pure: no Remotion import, so a view() can use it and node can test it.
  */
-import { Easing } from 'remotion';
+import { bezier } from './path';
+
+const expoInOut = (t: number): number =>
+  t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2;
 
 export const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
@@ -29,11 +33,11 @@ export const FONT = {
  * to rest: opt in for a film's very last move only, never at the start of a shot.
  */
 export const EASE = {
-  through: Easing.linear,
-  drift: Easing.bezier(0.45, 0, 0.2, 1),
-  out: Easing.bezier(0.16, 1, 0.3, 1),
-  inOut: Easing.bezier(0.65, 0, 0.35, 1),
-  whip: Easing.inOut(Easing.exp),
+  through: (t: number) => t,
+  drift: bezier(0.45, 0, 0.2, 1),
+  out: bezier(0.16, 1, 0.3, 1),
+  inOut: bezier(0.65, 0, 0.35, 1),
+  whip: expoInOut,
 } as const;
 
 /** Type sizes as fractions of the frame's short side (1080 in both 16:9 and 9:16). */

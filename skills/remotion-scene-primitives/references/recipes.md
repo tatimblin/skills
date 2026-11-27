@@ -12,7 +12,7 @@ Depth language: tilted, one browser window lying back on black as a slab, a focu
 |---|---|---|
 | 0.0-0.8 | Fade up from black onto the window already tilted and drifting, camera close on the sidebar | [tilted-plane](primitives/tilted-plane.md) tilt 30°, turn -12°, yaw -15°, zoom 1.6; [window-chrome](primitives/window-chrome.md) `BrowserChrome` pt 1.8, depth 3%; [depth-of-field](primitives/depth-of-field.md) band 16%, blur 7 px |
 | 0.4-2.0 | The feature's new nav item grows in; its selection fades in | [macro-detail](primitives/macro-detail.md) sidebar arrival |
-| 2.0-7.0 | Hard cut: the input. The request types (the longest beat), the send button lights | [prompt-type-send](primitives/prompt-type-send.md) 15 chars/s; `keyFrames()` drives the key clicks |
+| 2.0-7.0 | Hard cut: the input. The request types (the longest beat), the send button lights | [prompt-type-send](primitives/prompt-type-send.md) at a human `fluent` ≈6.5-7 chars/s (`cps` 7; a long request is cut in the middle, not typed faster); `keyStrokes()` (`assets/keys.ts`) feeds the `keyboard-sounds` skill's `<KeyClicks strokes>` |
 | 7.0-9.5 | Hard cut, new angle (turn +12°, yaw +15°): the work, shown honestly | [agent-status](primitives/agent-status.md) with the real elapsed time, or a progress line for a non-AI job |
 | 9.5-13.0 | The result streams in row by row, the band on the newest | [stream-in](primitives/stream-in.md) stagger 0.18 s → [focus-follow](primitives/focus-follow.md) |
 | 13.0-15.5 | Macro: the one row or number that proves it | [macro-detail](primitives/macro-detail.md) hero line, zoom 3.2, slow push |

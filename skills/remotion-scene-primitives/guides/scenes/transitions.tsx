@@ -1,11 +1,10 @@
 import React from 'react';
 import { AbsoluteFill } from 'remotion';
-import { EASE } from '../../assets/tokens';
-import { BlurThrough } from '../../snippets/blur-through';
-import { TravelThrough } from '../../snippets/travel-through';
-import { WhipReangle } from '../../snippets/whip';
+import { BlurThrough } from '../../assets/shots/blur-through';
+import { LiftToTagline } from '../../assets/shots/lift-to-tagline';
+import { TravelThrough } from '../../assets/shots/travel-through';
+import { WhipReangle } from '../../assets/shots/whip';
 import { AppWindow, Bar, Box, Lines, Row } from '../Placeholder';
-import { useBetween } from '../time';
 import { G, PANEL } from '../tokens';
 
 const ShotA: React.FC = () => (
@@ -42,32 +41,23 @@ const Dial: React.FC = () => (
 );
 
 export const WhipGuide: React.FC = () => (
-  <WhipReangle at={0.5} seconds={0.8}>
+  <WhipReangle at={1.5} duration={0.8}>
     <Dial />
   </WhipReangle>
 );
 
-export const LiftToTaglineGuide: React.FC = () => {
-  // the hero carries the speed it already had: constant, not accelerating from rest
-  const lift = useBetween(0, 2);
-  const heroOpacity = 1 - useBetween(0.7, 2);
-  const tag = useBetween(0.5, 1.1, EASE.out);
-  return (
-    <AbsoluteFill style={{ background: G.black, perspective: 1400 }}>
-      <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', opacity: heroOpacity, transform: `translateY(${-lift * 1080 * 0.6}px) rotateX(${5 + 15 * lift}deg)` }}>
-        <Box w={1000} h={560} color={G.red} r={36} pad={70}>
-          <Lines widths={[400, 640, 520]} h={36} gap={44} />
-        </Box>
-      </AbsoluteFill>
-      <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 1080 * 0.25, gap: 34 }}>
-        <div style={{ opacity: tag, translate: `0px ${(1 - tag) * 8}px`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 34 }}>
-          <Bar w={900} h={64} />
-          <Bar w={560} h={64} />
-        </div>
-      </AbsoluteFill>
-    </AbsoluteFill>
-  );
-};
+/** The red hero carries its speed up and out (constant, never from rest) while two tagline bars resolve under it. */
+export const LiftToTaglineGuide: React.FC = () => (
+  <LiftToTagline
+    hero={
+      <Box w={1000} h={560} color={G.red} r={36} pad={70}>
+        <Lines widths={[400, 640, 520]} h={36} gap={44} />
+      </Box>
+    }
+    tagline={[<Bar key="a" w={900} h={64} style={{ margin: '17px auto' }} />, <Bar key="b" w={560} h={64} style={{ margin: '17px auto' }} />]}
+    size={135}
+  />
+);
 
 /** The camera slides past the blue window to the red one at one speed; the grey arrow is that speed, unchanged. */
 export const TravelThroughGuide: React.FC = () => (
@@ -91,7 +81,7 @@ export const TravelThroughGuide: React.FC = () => (
       }
       gap={1500}
       speed={650}
-      start={-250}
+      start={-900}
     />
     <div style={{ position: 'absolute', left: PANEL.w / 2 - 260, top: PANEL.h - 120, display: 'flex', alignItems: 'center' }}>
       <div style={{ width: 440, height: 22, background: G.chrome3 }} />

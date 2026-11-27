@@ -4,7 +4,7 @@
 
 *Guide.* Grey: an app window lying in 3D. Blue: the subject panel. Red: one row, a fixed point on the sheet; watch the side that recedes swap from left to right as the yaw sweeps one way. Yellow: text.
 
-Camera & planes · kit: `assets/TiltedPlane.tsx` with `assets/path.ts`
+Camera & planes · shot: `assets/shots/camera-orbit.tsx` (`OrbitShot`), on `assets/TiltedPlane.tsx`
 
 **Looks like.** The camera circles the window in real 3D, always aimed at it. The yaw sweeps steadily one way
 (say +18° to -20°) while the tilt and the roll change with it, and the look point drifts across the window, from
@@ -21,63 +21,30 @@ own and a straight slide would feel flat. One orbit per shot.
 | roll (turn) | -14° → -22° | drifts with the yaw |
 | zoom | 0.9 → 1.0 | a slow push at most; the window stays small so the travel is short |
 | look point | header → input | a straight line or a monotone spline (`glidePt`), never a curve that doubles back |
-| lead | 0.6 s | the orbit has already run this long on frame 0, so the first frame is mid-move |
+| lead | 1 s | the orbit has already run this long on frame 0, so the first frame is mid-move |
 | curve | linear | no ease at either end; the shot cuts away while it is still turning |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { OrbitShot } from './kit/shots/camera-orbit';
 
-type Range = [number, number];
-
-/** A camera circling a sheet in 3D, always aimed at it: every angle sweeps one way at constant speed. */
-export const OrbitShot: React.FC<{
-  width: number;
-  height: number;
-  /** Plane points (px from the sheet's top-left) the camera looks at on the first and the last frame. */
-  look: [[number, number], [number, number]];
-  yaw?: Range;
-  tilt?: Range;
-  turn?: Range;
-  zoom?: Range;
-  /** Seconds the orbit has already run on frame 0. */
-  lead?: number;
-  /** Seconds the camera runs on; the Sequence's own by default. Pass output time to run across trims. */
-  clock?: number;
-  perspective?: number;
-  children: React.ReactNode;
-}> = ({ width, height, look, yaw = [18, -20], tilt = [22, 34], turn = [-14, -22], zoom = [0.9, 1], lead = 0.6, clock, perspective = 1600, children }) => {
-  const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-  const s = clock ?? frame / fps;
-  // linear and unclamped: full speed on the first frame and on the last
-  const k = (s + lead) / (durationInFrames / fps + lead);
-  const m = ([a, b]: Range) => a + (b - a) * k;
-  const x = m([look[0][0], look[1][0]]);
-  const y = m([look[0][1], look[1][1]]);
-  return (
-    <AbsoluteFill style={{ background: '#000', perspective }}>
-      <div
-        style={{
-          position: 'absolute', left: '50%', top: '50%', width, height,
-          transformOrigin: '0 0',
-          transformStyle: 'preserve-3d', // keeps the window's slab; never a filter or mask on this div
-          // the camera's angles pivot around the look point, so the window stays aimed at while the view circles it
-          transform: `scale(${m(zoom)}) rotateX(${m(tilt)}deg) rotateY(${m(yaw)}deg) rotateZ(${m(turn)}deg) translate(${-x}px, ${-y}px)`,
-        }}
-      >
-        {children}
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={5 * fps}>
+  <OrbitShot width={1700} height={1100} look={[[620, 360], [980, 640]]} yaw={[18, -20]} focus>
+    <WindowChrome width={1700} height={1100} title="Terminal">{/* the command already typing */}</WindowChrome>
+  </OrbitShot>
+</Sequence>
 ```
 
-Use it inside a `<Sequence>` as long as the shot. With the kit, the same move is a pose computed per frame and
-passed to `TiltedPlane`'s `from`: `yaw: lerp(k, 18, -20)` and so on, with the look point on
-`glidePt(s, [[-0.6, header], [arrive, prompt], [len, hint]])` from `assets/path.ts` when it should pass a few
-points (its first key before 0, so the path is moving on frame 0). Keep a [focus band](depth-of-field.md) on the
-look point, angled with the plane (`bandAlong`), and spend at most one rack in the shot.
+**Customize.**
+1. *Props:* `look` (plane points at clock 0 and on the last frame), `yaw`, `tilt`, `turn`, `zoom` ranges, `lead`
+   (1 s: the orbit is mid-turn on frame 0), `seconds`, `focus` (a band on the look point), `clock` (output time, so
+   trimming waiting time inside the shot never jumps the orbit), `perspective`.
+2. *Slot:* `children` is the window being circled: any UI.
+3. *Motion only:* `view(t, props)` in `camera-orbit.view.ts` gives the pose per clock time; pass it to
+   `TiltedPlane`'s `from`, or `glidePt()` the look point through more keys (its first key before 0) in a copy.
+4. *Copy and edit:* keep every range one-directional and linear; the header lists the invariants.
+
+Keep a [focus band](depth-of-field.md) on the look point, angled with the plane (`bandAlong`), and spend at most
+one rack in the shot.
 
 **Variations.**
 - *Orbit and slow push:* zoom 1.32 → 1.46 over the shot, still linear; the push and the turn are one move.

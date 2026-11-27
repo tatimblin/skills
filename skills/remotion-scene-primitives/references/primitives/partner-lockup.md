@@ -4,7 +4,7 @@
 
 *Guide.* Blue: your mark. Red: the partner's mark sliding in while yours makes room. Yellow: the names line.
 
-End cards
+End cards · shot: `assets/shots/partner-lockup.tsx` (`PartnerLockup`)
 
 **Looks like.** Your mark alone at centre; the partner's mark slides in to its left while yours shifts right to
 make room, and "Partner × You" fades in underneath with a lighter ×. The integration film's variant opens and
@@ -16,37 +16,28 @@ mark only with their permission and per their brand guidelines.
 
 | Parameter | Default | Range and notes |
 |---|---|---|
-| partner in | 0.4 s: translateX -20 → 0, opacity | spring `{damping: 200}` |
-| your mark shift | half the partner's width + gap | same spring |
+| partner in | approach, tau 0.35 s: translateX -20 → 0, opacity, on a 12 px/s drift | mid-slide at the cut |
+| your mark shift | half the partner's width + gap | same curve |
 | names line | 0.3 s after, × at 50% opacity | |
 | chevrons | 3, stagger 0.15-0.2 s, opacity 0.2 → 1 → 0.2 | loop |
 | tiles | white, radius 22, `0 8px 24px rgba(0,0,0,.08)` | light ground only |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { PartnerLockup } from './kit/shots/partner-lockup';
 
-export const PartnerLockup: React.FC<{ ours: React.ReactNode; theirs: React.ReactNode; ourName: string; theirName: string; at?: number; size?: number }> = ({
-  ours, theirs, ourName, theirName, at = 0.6, size = 96,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const p = spring({ frame: frame - at * fps, fps, config: { damping: 200 } });
-  const names = interpolate(frame, [(at + 0.3) * fps, (at + 0.7) * fps], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const gap = size * 0.5;
-  return (
-    <AbsoluteFill style={{ background: '#000', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ position: 'relative', width: size, height: size }}>
-        <div style={{ position: 'absolute', inset: 0, opacity: p, translate: `${-(size + gap) / 2 - (1 - p) * 20}px 0px` }}>{theirs}</div>
-        <div style={{ position: 'absolute', inset: 0, translate: `${((size + gap) / 2) * p}px 0px` }}>{ours}</div>
-      </div>
-      <div style={{ marginTop: size * 0.45, opacity: names, fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: size * 0.4, color: '#f2f2f3' }}>
-        {theirName} <span style={{ opacity: 0.5 }}>×</span> {ourName}
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={2 * fps}>
+  <PartnerLockup ours={<OurMark />} theirs={<PartnerMark />} ourName="Acme" theirName="Partner" size={96} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `at` (shot-clock seconds the slide starts: 0.7 puts the partner's mark mid-slide at the cut), `tau`,
+   `size`, `from` (px the partner's mark travels in), `drift` (the pair's shared px/s, in the slides' direction),
+   `namesAfter`, `namesFor`, `lead`, `clock`.
+2. *Slots:* `ours` and `theirs` are the marks; `names` replaces the "Theirs × Ours" line with any node.
+3. *Motion only:* `view(t, props)` in `partner-lockup.view.ts` gives both marks (objects) and the names (a reveal).
+4. *Copy and edit:* the slides are approach() curves on a drift, never a dead stop; the header lists the
+   invariants.
 
 **Variations.**
 - *App-tile flow:* two tiles about 10% of frame height apart by one tile width; three chevrons between them with

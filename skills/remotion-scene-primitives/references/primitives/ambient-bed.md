@@ -4,7 +4,7 @@
 
 *Guide.* A timeline, since sound has no picture. Blue: the shots; grey: the end cards. Yellow: the bed's level, fading in with the first picture and out under the lockup.
 
-Sound · pairs with: every shot, `end-card`, the `remotion-keyboard-sounds` skill · asset: `assets/AmbientBed.tsx`
+Sound · pairs with: every shot, `end-card`, the `keyboard-sounds` skill · asset: `assets/AmbientBed.tsx`
 
 **Looks like** (sounds like). A low, steady atmosphere under the whole film: a drone or soft pad with no melody,
 no beat and almost no movement. It fades up with the first picture, sits under everything, and fades out under the

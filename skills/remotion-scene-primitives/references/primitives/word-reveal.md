@@ -4,7 +4,7 @@
 
 *Guide.* Yellow: words that have landed. Red: the word rising into place now.
 
-Text & titles
+Text & titles · shot: `assets/shots/word-reveal.tsx` (`WordReveal`)
 
 **Looks like.** A centred sentence whose words come up left to right: each goes from dim to full white in a
 quarter second, an eighth of a second after the one before. The livelier version, for shorts, has each word rise,
@@ -20,34 +20,20 @@ scale from 0.9 and sharpen out of a blur on a spring.
 | size | 5% of height (16:9); 7-8% of width (9:16) | weight 500 |
 
 ```tsx
-import React from 'react';
-import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { WordReveal } from './kit/shots/word-reveal';
 
-/** `variant` 'dim' brightens words in place; 'rise' springs each word up out of a blur. */
-export const WordReveal: React.FC<{ text: string; start?: number; stagger?: number; variant?: 'dim' | 'rise'; size?: number }> = ({
-  text, start = 0, stagger = 0.12, variant = 'dim', size = 56,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const words = text.split(' ');
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: `0 ${size * 0.26}px`, fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: size, letterSpacing: '-0.015em', color: '#f2f2f3' }}>
-      {words.map((w, i) => {
-        const p = spring({ frame: frame - (start + i * stagger) * fps, fps, config: { damping: variant === 'rise' ? 18 : 200 }, durationInFrames: variant === 'dim' ? 0.25 * fps : undefined });
-        const style: React.CSSProperties =
-          variant === 'dim'
-            ? { opacity: 0.25 + 0.75 * p }
-            : { opacity: p, translate: `0px ${(1 - p) * 60}px`, scale: 0.9 + 0.1 * p, filter: `blur(${(1 - p) * 10}px)` };
-        return (
-          <span key={`${w}-${i}`} style={style}>
-            {w}
-          </span>
-        );
-      })}
-    </div>
-  );
-};
+<Sequence durationInFrames={1.5 * fps}>
+  <WordReveal text="One idea per beat, and the rest just happens." variant="dim" start={0.5} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `start` and `stagger` (shot-clock seconds; by default the line is part-way through at the cut;
+   `lead={0}` when the first word is the beat), `variant` ('dim' or 'rise'; rise is now critically damped, no dip
+   after landing), `size`, `lead`, `clock`.
+2. *Slots:* `text` is split on spaces; `word(w, i, p)` styles one word (the payoff in the product's colour).
+3. *Motion only:* `view(t, props)` in `word-reveal.view.ts` gives each word's arrival as a reveal layer.
+4. *Copy and edit:* one arrival per word; the header lists the invariants.
 
 In the dim style the whole line is laid out (at 25%) from the first frame, so nothing reflows.
 

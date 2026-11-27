@@ -4,7 +4,7 @@
 
 *Guide.* Red: passing cards travelling up and tumbling. Blue: the last card, easing to near face-on. Yellow: the text layer; grey: the chips layer and each card's slab edge.
 
-Camera & planes
+Camera & planes · shot: `assets/shots/card-cascade.tsx` (`CardCascade`)
 
 **Looks like.** Product cards (one per project, plan, environment or profile) travel up through 3D space one after another,
 each tumbling at its own angle. Each card starts split into two or three depth layers (header, body, chips)
@@ -18,58 +18,32 @@ face-on and hands off to the tagline (or, in a teaser, keeps travelling: *No set
 | card width | 50% of frame | 45-55% |
 | travel | y +600 → -700, x +300 → -200 px | constant speed for passing cards |
 | per-card angles | rotateY -10 to -30°, rotateX 5-15°, rotateZ 0 to +30° | vary per card |
-| explode | layers 60-120 px apart in z → 0 over 2 s | `bezier(0.16, 1, 0.3, 1)` |
+| explode | layers 60-120 px apart in z → 0 | a decay from the card's start (τ 0.6 s), full speed at once |
 | stagger | 2.7 s | about 1 s overlap |
-| last card | spring `{damping: 200}` to rotateY -5°, rotateX 5° | no exit |
+| last card | `approach()` τ 1.1 s to centre plus a creep, turning toward rotateY -5° | no exit, never at rest |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { CardCascade } from './kit/shots/card-cascade';
 
-type Card = { layers: React.ReactNode[]; ry: number; rz: number };
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** `depth` is each card's thickness in px (slices stacked behind it, lit rim to dark back); 0 = paper. */
-export const CardCascade: React.FC<{ cards: Card[]; stagger?: number; travel?: number; depth?: number }> = ({ cards, stagger = 2.7, travel = 3.7, depth = 26 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  return (
-    <AbsoluteFill style={{ background: '#000', perspective: 1400 }}>
-      {cards.map((card, i) => {
-        const f = frame - i * stagger * fps;
-        const last = i === cards.length - 1;
-        // Passing cards cross the frame at constant speed; the last one eases to a stop at centre.
-        const p = interpolate(f, [0, travel * fps], [0, last ? 0.5 : 1], {
-          ...clamp,
-          easing: last ? Easing.bezier(0.16, 1, 0.3, 1) : Easing.linear,
-        });
-        const explode = interpolate(f, [0, 2 * fps], [1, 0], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
-        const ry = last ? card.ry + (-5 - card.ry) * p * 2 : card.ry; // the last card turns to near face-on
-        if (f < 0) return null;
-        return (
-          <div
-            key={i}
-            style={{
-              position: 'absolute', left: '50%', top: '50%', width: 860, translate: '-50% -50%',
-              transformStyle: 'preserve-3d',
-              transform: `translate3d(${300 - p * 500}px, ${600 - p * 1300}px, 0) rotateX(10deg) rotateY(${ry}deg) rotateZ(${card.rz * (1 - p * 0.7)}deg)`,
-            }}
-          >
-            {Array.from({ length: depth }, (_, k) => (
-              <div key={`slab${k}`} style={{ position: 'absolute', inset: 0, borderRadius: 24, background: k < 2 ? '#8a8a92' : `hsl(240 4% ${Math.round(34 - (k / Math.max(1, depth - 1)) * 26)}%)`, transform: `translateZ(${-(k + 1)}px)` }} />
-            ))}
-            {card.layers.map((layer, j) => (
-              <div key={j} style={{ position: j === 0 ? 'relative' : 'absolute', inset: j === 0 ? undefined : 0, transform: `translateZ(${explode * (j === 0 ? 0 : 60 * j)}px) translateX(${explode * -30 * j}px)` }}>
-                {layer}
-              </div>
-            ))}
-          </div>
-        );
-      })}
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={8 * fps}>
+  <CardCascade
+    cards={[
+      { layers: [<Face key="f" />, <Text key="t" />, <Chips key="c" />], ry: -24, rz: 18 },
+      { layers: [<Face key="f" />, <Text key="t" />, <Chips key="c" />], ry: -20, rz: 10 },
+    ]}
+  />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* per card `ry`/`rz`; `stagger` and `travel` (shot-clock seconds: frame 0 is `lead`, 1 s, so the first
+   card is already a second up the frame), `tau` and `creep` (the last card's slow-down, which never stops),
+   `depth` (slab thickness), `width`, `perspective`, `clock`.
+2. *Slots:* each card's `layers`: layer 0 its face, later ones its text and chips (transparent around them).
+3. *Motion only:* `view(t, props)` in `card-cascade.view.ts` gives each card's layer; `progress()` and
+   `explodeAt()` its travel and how far its layers are apart.
+4. *Copy and edit:* cards travel unclamped (still rising from below before their turn) and the last card never
+   eases to rest; the header lists the invariants.
 
 Layer 0 is the card's face (charcoal, 1 px top highlight); later layers are its text and chips, transparent around
 them. `depth` stacks 1 px slices behind the face, a bright rim then a body darkening to the back, so each card

@@ -4,7 +4,7 @@
 
 *Guide.* A sheet of rows rolled and tilted in 3D. Red: the edges of the sharp band, lying along the rows (angled with the plane), racking once from one row to another. Blue: the row it lands on. Yellow: text; outside the band, blurred and dimmed.
 
-Camera & planes · kit: `assets/DepthOfField.tsx`
+Camera & planes · shot: `assets/shots/depth-of-field.tsx` (`FocusBand`) · kit: `assets/DepthOfField.tsx` (angled band)
 
 **Looks like.** Only a band of the frame is sharp, lying along the tilted plane's rows (angled with the plane,
 not horizontal on screen); on either side the scene melts into a soft, darker blur, as if shot with a long lens.
@@ -26,36 +26,26 @@ more text than the viewer should read.
 | rack | 0.6-1 s | `bezier(0.65, 0, 0.35, 1)` between two band centres; one or two per film |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { FocusBand } from './kit/shots/depth-of-field';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** Renders `children` twice: blurred everywhere, sharp inside a band that racks from `fromAt` to `toAt`. */
-export const FocusBand: React.FC<{ children: React.ReactNode; fromAt?: number; toAt?: number; rackAt?: number; blur?: number }> = ({
-  children, fromAt = 50, toAt = fromAt, rackAt = 1, blur = 7,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const at = interpolate(frame, [rackAt * fps, (rackAt + 0.8) * fps], [fromAt, toAt], {
-    ...clamp,
-    easing: Easing.bezier(0.65, 0, 0.35, 1),
-  });
-  const band = 8; // half the sharp band, %
-  const feather = 12;
-  const mask = `linear-gradient(to bottom, transparent ${at - band - feather}%, black ${at - band}%, black ${at + band}%, transparent ${at + band + feather}%)`;
-  return (
-    <AbsoluteFill style={{ background: '#000' }}>
-      <AbsoluteFill style={{ filter: `blur(${blur}px) brightness(0.55)` }}>{children}</AbsoluteFill>
-      <AbsoluteFill style={{ maskImage: mask, WebkitMaskImage: mask }}>{children}</AbsoluteFill>
-      <AbsoluteFill style={{ background: 'radial-gradient(ellipse 70% 55% at 50% 50%, transparent 30%, #000 100%)' }} />
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={3 * fps}>
+  <FocusBand fromAt={42} toAt={62} rackAt={2.2} blur={7}>
+    <TiltedShot width={1700} height={1100} from={a} to={b}>{/* the sheet */}</TiltedShot>
+  </FocusBand>
+</Sequence>
 ```
 
-Wrap the whole tilted shot: `<FocusBand><TiltedShot …/></FocusBand>`. This snippet's band is level on screen;
-on a rolled plane, angle it with the kit (below). The children must be a pure function of
+**Customize.**
+1. *Props:* `fromAt`/`toAt` (band centre, % of height; equal for no rack), `rackAt` and `rack` (shot-clock
+   seconds: frame 0 is `lead`, 1 s, so `rackAt={2.2}` racks 1.2 s into the shot), `band`, `feather`, `blur`,
+   `dim`, `clock`.
+2. *Slot:* `children` is the whole scene, typically a tilted shot; it must be a pure function of the frame.
+3. *Motion only:* `view(t, props)` in `depth-of-field.view.ts` gives the band centre as `focus`; for a band along
+   a rolled plane's rows, use the kit's `DepthOfField` with `bandAlong()` (below), or `focus` on `TiltedShot` and
+   `OrbitShot`.
+4. *Copy and edit:* keep the filter and mask above the perspective container; the header lists the invariants.
+
+`FocusBand`'s band is level on screen; on a rolled plane, angle it with the kit (below). The children must be a pure function of
 the frame, since both copies have to match pixel for pixel. The band's filter and mask sit above the plane's
 perspective, so panels inside keep their 3D thickness; a filter or mask anywhere below it would flatten them.
 
@@ -63,7 +53,7 @@ perspective, so panels inside keep their 3D thickness; a filter or mask anywhere
 on its centre line, % of width) beside `at`. Compute all three from the camera so the band lies along a row:
 
 ```tsx
-const pose = poseAt(cam, frame / fps, fps, len); // the same camera you pass TiltedPlane
+const pose = poseAt(cam, shotTime(frame, fps), fps, len + 1); // the same camera (and clock) TiltedPlane uses
 const focus = bandAlong(pose, rowPoint, { width, height }); // rowPoint: [x, y] on the sheet, px
 return (
   <DepthOfField {...focus} band={16}>
@@ -72,7 +62,7 @@ return (
 );
 ```
 
-At `angle={0}` it is the plain horizontal band. To rack, move `rowPoint` from one row to another (eased) and let
+At `angle={0}` it is the plain horizontal band. To rack, move `rowPoint` from one row to another (eased, on the shot clock) and let
 `bandAlong` keep the angle right as the camera moves.
 
 **Variations.**

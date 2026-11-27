@@ -4,7 +4,7 @@
 
 *Guide.* Yellow: the line, resolving out of blur, holding, fading.
 
-Text & titles
+Text & titles · shot: `assets/shots/title-card.tsx` (`TitleCard`)
 
 **Looks like.** One short line, centred on black, in a medium-weight grotesk at about 5% of frame height, sentence
 case. It resolves out of a slight blur, holds a beat and a half, and fades. A chapter break ("Understand product
@@ -24,37 +24,21 @@ films skip mid-film cards entirely: use one only where a chapter really changes.
 | colour | `#f2f2f3`; second line `#8a8f98` | |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { TitleCard } from './kit/shots/title-card';
 
-/** A centred card; `sub` is an optional grey second line (the two-tone tagline). Fills its Sequence. */
-export const TitleCard: React.FC<{ text: string; sub?: string; mono?: boolean }> = ({ text, sub, mono = false }) => {
-  const frame = useCurrentFrame();
-  const { fps, durationInFrames, height, width } = useVideoConfig();
-  const fade = 0.4 * fps;
-  const opacity = interpolate(frame, [0, fade, durationInFrames - fade, durationInFrames], [0, 1, 1, 0], {
-    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
-  });
-  const blur = interpolate(frame, [0, fade], [6, 0], { extrapolateRight: 'clamp', easing: Easing.bezier(0.16, 1, 0.3, 1) });
-  const size = Math.min(width, height) * (mono ? 0.04 : 0.052);
-  return (
-    <AbsoluteFill style={{ background: '#000', alignItems: 'center', justifyContent: mono ? 'flex-start' : 'center', paddingTop: mono ? height * 0.22 : 0 }}>
-      <div style={{ opacity, filter: `blur(${blur}px)`, textAlign: 'center', maxWidth: width * 0.8 }}>
-        <div
-          style={{
-            fontFamily: mono ? "'JetBrains Mono', monospace" : "'Inter', sans-serif",
-            fontWeight: 500, fontSize: size, color: '#f2f2f3',
-            letterSpacing: mono ? '0.15em' : '-0.015em', textTransform: mono ? 'uppercase' : 'none',
-          }}
-        >
-          {text}
-        </div>
-        {sub ? <div style={{ marginTop: size * 0.35, fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: size, color: '#8a8f98' }}>{sub}</div> : null}
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={2 * fps}>
+  <TitleCard text="Agents, in your inbox" sub="Now in beta" />
+</Sequence>
 ```
+
+**Exempt from cut-into-motion.** A card's start is the beat: it resolves out of black, so it begins at rest on
+purpose and `lead` defaults to 0. The shot it dissolves out of still cuts in on motion.
+
+**Customize.**
+1. *Props:* `fade` (s), `blur` (px), `mono`, `seconds`, `lead`, `clock`.
+2. *Slots:* `text` and `sub` take any nodes; `children` replaces the type entirely (a mark, a gradient line).
+3. *Motion only:* `view(t, props)` in `title-card.view.ts` gives the card's opacity and blur.
+4. *Copy and edit:* one fade each way, no movement; the header lists the invariants.
 
 Needs a Sequence of at least 1 s (the fades need room). For a crossfade into the next shot, overlap the two
 Sequences by the fade length and skip the black background.

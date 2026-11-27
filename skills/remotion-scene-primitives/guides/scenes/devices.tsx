@@ -1,9 +1,8 @@
 import React from 'react';
 import { AbsoluteFill } from 'remotion';
-import { DepthOfField } from '../../assets/DepthOfField';
 import { EASE } from '../../assets/tokens';
-import { GlassPop, PhoneMacro } from '../../snippets/phone-macro';
-import { TwoAppSplit } from '../../snippets/two-app-split';
+import { GlassPop, PhoneMacro } from '../../assets/shots/phone-macro';
+import { TwoAppSplit } from '../../assets/shots/two-app-split';
 import { AppWindow, Bar, Box, Bubble, Lines } from '../Placeholder';
 import { useBetween } from '../time';
 import { G } from '../tokens';
@@ -46,7 +45,7 @@ const Screen: React.FC = () => (
     <Bubble w={342} widths={[160]} fill={G.blue} align="right" />
     <Bubble w={342} widths={[230, 140]} />
     <div style={{ display: 'flex', gap: 14, marginTop: 10 }}>
-      {[0.9, 1.5, 2.1].map((at) => (
+      {[1.9, 2.5, 3.1].map((at) => (
         <GlassPop key={at} at={at}>
           <div style={{ width: 54, height: 22, borderRadius: 11, background: G.red }} />
         </GlassPop>
@@ -57,11 +56,7 @@ const Screen: React.FC = () => (
   </div>
 );
 
-export const PhoneMacroGuide: React.FC = () => (
-  <DepthOfField at={50} band={34} feather={14} blur={8} vignette={false}>
-    <PhoneMacro screen={<Screen />} fromY={150} toY={600} zoom={2.6} />
-  </DepthOfField>
-);
+export const PhoneMacroGuide: React.FC = () => <PhoneMacro screen={<Screen />} fromY={150} toY={600} zoom={2.6} focus={50} />;
 
 /** The same record on each side: matching fields turn red together once they sync. */
 const Card: React.FC<{ light?: boolean }> = ({ light }) => {
@@ -78,4 +73,4 @@ const Card: React.FC<{ light?: boolean }> = ({ light }) => {
   );
 };
 
-export const TwoAppSplitGuide: React.FC = () => <TwoAppSplit left={<Card light />} right={<Card />} every={1} syncAt={4} />;
+export const TwoAppSplitGuide: React.FC = () => <TwoAppSplit left={<Card light />} right={<Card />} every={1} syncAt={5} />;

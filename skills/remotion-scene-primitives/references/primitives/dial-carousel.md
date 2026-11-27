@@ -4,12 +4,12 @@
 
 *Guide.* Blue: the dial and its bead. Red: the readout that swaps, and one tick so the detent turn shows. Yellow: the caption lying on the dial.
 
-Diagrams & abstract
+Diagrams & abstract · shot: `assets/shots/dial-carousel.tsx` (`DialCarousel`)
 
 **Looks like.** A huge ring with radial ticks seen from a low angle, so only its top arc shows, spanning the frame
 like a horizon. One glowing bead sits on the rim at dead centre. Above it, a big monospace readout swaps every
-second and a half to list examples; below it, a small caption lies on the dial plane. Between labels the dial
-clicks round a few degrees like a detent, so ticks pass under the bead.
+second and a half to list examples; below it, a small caption lies on the dial plane. The dial never stops
+turning: it quickens a few degrees at each swap like a detent, so ticks keep passing under the bead.
 
 **Use when.** Listing many inputs of an abstract feature (triggers, events, integrations): "it listens for all of
 these".
@@ -19,52 +19,29 @@ these".
 | ring | 2400 px diameter, centre 1200 px below frame centre | much larger than the frame |
 | plane | rotateX 62° | 60-65° |
 | label swap | every 1.5 s, 0.15 s crossfade | 1-2 s |
-| detent | 4° per step, 0.5 s ease-in-out | |
+| detent | 4° per step, pulse 0.6 | a steady turn that quickens at each swap and never stops (no ease to rest) |
 | bead | 8 px white, `box-shadow 0 0 8px #fff` | |
 | readout | mono caps, 4% of height, 0.12em | caption 1.2%, 0.3em, grey |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { DialCarousel } from './kit/shots/dial-carousel';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-export const DialCarousel: React.FC<{ labels: string[]; caption: string; every?: number }> = ({ labels, caption, every = 1.5 }) => {
-  const frame = useCurrentFrame();
-  const { fps, height } = useVideoConfig();
-  const step = Math.min(labels.length - 1, Math.floor(frame / (every * fps)));
-  const local = frame - step * every * fps;
-  // Each new label clicks the dial one detent (4°) round; the first label starts at rest.
-  const settle = step === 0 ? 0 : interpolate(local, [0, 0.5 * fps], [-1, 0], { ...clamp, easing: Easing.bezier(0.65, 0, 0.35, 1) });
-  const turn = (step + settle) * 4;
-  const fade = step === 0 ? 1 : interpolate(local, [0, 0.15 * fps], [0, 1], clamp);
-  const push = interpolate(frame, [0, labels.length * every * fps], [1, 1.05]);
-  // Fade the arc out towards the sides and the bottom, in screen space.
-  const mask = 'radial-gradient(ellipse 55% 60% at 50% 55%, black 35%, transparent 100%)';
-  return (
-    <AbsoluteFill style={{ background: '#000', perspective: 900, overflow: 'hidden' }}>
-      <AbsoluteFill style={{ scale: push, maskImage: mask, WebkitMaskImage: mask }}>
-        {/* Only the ring's top 700 px exist, as a plane pinned at the bead: its top-left corner sits at the bead
-            and translate(-1200px) moves the ring's top point there, so the arc falls away towards the viewer. */}
-        <div style={{ position: 'absolute', left: '50%', top: '55%', width: 2400, height: 700, overflow: 'hidden', transformOrigin: '0 0', transform: 'rotateX(62deg) translate(-1200px, 0px)' }}>
-          <div style={{ position: 'absolute', left: 0, top: 0, width: 2400, height: 2400, borderRadius: '50%', boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.35)', rotate: `${turn}deg` }}>
-            {Array.from({ length: 180 }, (_, i) => (
-              <div key={i} style={{ position: 'absolute', left: 1200, top: 0, width: 1.5, height: i % 5 === 0 ? 56 : 32, background: 'rgba(255,255,255,0.45)', transformOrigin: '0 1200px', rotate: `${i * 2}deg` }} />
-            ))}
-          </div>
-          <div style={{ position: 'absolute', left: 1200, top: 90, translate: '-50% 0', fontFamily: "'JetBrains Mono', monospace", fontSize: 22, letterSpacing: '0.3em', color: '#666', whiteSpace: 'nowrap' }}>
-            {caption}
-          </div>
-        </div>
-        <div style={{ position: 'absolute', left: '50%', top: '55%', width: 8, height: 8, margin: -4, borderRadius: 4, background: '#fff', boxShadow: '0 0 8px #fff, 0 0 24px rgba(255,255,255,0.6)' }} />
-        <div style={{ position: 'absolute', left: 0, right: 0, top: '33%', textAlign: 'center', fontFamily: "'JetBrains Mono', monospace", fontSize: height * 0.04, letterSpacing: '0.12em', color: '#fff', opacity: fade }}>
-          {labels[step]}
-        </div>
-      </AbsoluteFill>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={6 * fps}>
+  <DialCarousel labels={['ISSUE CREATED', 'PR MERGED', 'SLA BREACHED', 'CYCLE ENDS']} caption="WHEN THIS HAPPENS" every={1.5} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `labels`, `caption`, `start` and `every` (shot-clock seconds of the first swap and between swaps; the
+   default `start` 0.8 puts the first readout mid-entry at the cut), `detent` (deg per swap) and `pulse` (how
+   much faster the dial turns at a swap, below 1 so it never stops), `fade`, `rise`, `push`, `lead`, `seconds`,
+   `clock`, `size`, `perspective`.
+2. *Slots:* `renderLabel`, `renderCaption`, `bead`, `stroke`, `tick` (tick and rim width, px) and `mark` (one
+   tick in a colour, to show the turn).
+3. *Motion only:* `view(t, props)` in `dial-carousel.view.ts` gives the push, the dial's angle and each readout's
+   fade and rise; `dialTurn()` and `stepAt()` are exported.
+4. *Copy and edit:* the dial carries its speed through every swap (no clamp, no rest between labels) and the push
+   is unclamped; the headers list the invariants.
 
 Only the top 700 px of the ring are rendered, so no part of the plane swings behind the camera (a CSS plane
 that crosses the perspective distance glitches). Raise `perspective` or lower the tilt for a flatter horizon.

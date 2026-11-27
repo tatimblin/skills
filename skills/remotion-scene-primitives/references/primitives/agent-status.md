@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the spinner. Red: its lit dot and the status text that swaps. Yellow: the task row and the timer (real digits: the honest part).
 
-Input & interaction
+Input & interaction · shot: `assets/shots/agent-status.tsx` (`AgentStatus`)
 
 **Looks like.** One small line that says the agent is working: a 3×3 dot-grid spinner at the left, a monospace
 status that swaps every second or two ("Looking at the issue…" → "Reviewing current implementation" → "Opening a
@@ -22,44 +22,24 @@ a deploy); making background work feel alive.
 | type | mono, 2% of frame height, `#8a8f98` | white for the agent voice at 4% |
 
 ```tsx
-import React from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AgentStatus } from './kit/shots/agent-status';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/**
- * Status lines swapping every `every` seconds, a dot spinner, and a timer. `clock` maps film seconds to the
- * elapsed time shown: 1 for real time, or the real duration over the shown one when the wait is compressed.
- */
-export const AgentStatus: React.FC<{ steps: string[]; every?: number; clock?: number; timerFrom?: number }> = ({
-  steps, every = 1.5, clock = 1, timerFrom = 0,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const t = frame / fps;
-  const i = Math.min(steps.length - 1, Math.floor(t / every));
-  const local = t - i * every;
-  const fade = i === 0 ? 1 : interpolate(local, [0, 0.2], [0, 1], clamp);
-  const secs = Math.floor(timerFrom + t * clock);
-  const lit = Math.floor(frame / 4) % 9;
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontFamily: "'JetBrains Mono', monospace", fontSize: 22, color: '#8a8f98' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 3px)', gap: 3 }}>
-        {Array.from({ length: 9 }, (_, k) => (
-          <div key={k} style={{ width: 3, height: 3, borderRadius: 2, background: '#f2f2f3', opacity: k === lit ? 1 : 0.25 }} />
-        ))}
-      </div>
-      <span style={{ opacity: fade }}>{steps[i]}</span>
-      <span style={{ marginLeft: 'auto', color: '#5c6068' }}>
-        {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}
-      </span>
-    </div>
-  );
-};
+<Sequence durationInFrames={6 * fps}>
+  <AgentStatus steps={['Reading the diff', 'Running tests', 'Writing the summary']} every={1.8} rate={240 / 6} />
+</Sequence>
 ```
 
+**Customize.**
+1. *Props:* `start` and `every` (shot-clock seconds; by default a swap is landing at the cut), `rate` (real
+   seconds per film second for the timer; it was `clock` in 1.x), `timerFrom`, `spin` (dots per second), `lead`
+   (1 s), `timer` (false to hide it), `clock` (output time).
+2. *Slots:* `steps` are any nodes (an icon and a label); `spinner(lit)` replaces the dot grid.
+3. *Motion only:* `view(t, props)` in `agent-status.view.ts` gives the `step`, the lit dot, the timer's `secs`
+   and each step as a reveal layer.
+4. *Copy and edit:* the timer stays elapsed time × `rate`; the header lists the invariants.
+
 **Honesty.** Model time is real time. If the agent took four minutes and the film shows six seconds, either let
-the timer run at the compressed rate from the real start (`clock = 240 / 6`) so it lands on the real total, or
+the timer run at the compressed rate from the real start (`rate={240 / 6}`) so it lands on the real total, or
 show a plain "4 min later" card. Never show a result faster than the product produces it without saying so.
 
 **Variations.**

@@ -4,7 +4,7 @@
 
 *Guide.* The launch-film variant. Yellow: the words of each card (feature, availability, wordmark), each resolving out of blur on black. Blue: your mark.
 
-End cards · kit: `assets/EndCard.tsx`
+End cards · shot: `assets/shots/end-card.tsx` (`EndSequence`) · kit: `assets/EndCard.tsx` (`EndCard`, `Line`, `Lockup`)
 
 **Looks like.** Separate, static, dead-centre cards on pure black, each resolving out of a blur: the feature's
 name (or its icon, then icon + name), then an availability line ("Now available"), then the company mark +
@@ -23,50 +23,22 @@ flourish. The last 7-10 s of a 30 s film.
 | line size | 5% of height, weight 500 | lockup wordmark ~5%, lockup 10-15% of frame width |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, Series, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { EndSequence } from './kit/shots/end-card';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-const Card: React.FC<{ children: React.ReactNode; last: boolean }> = ({ children, last }) => {
-  const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-  const inP = interpolate(frame, [0, 0.7 * fps], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
-  const outP = last ? 1 : interpolate(frame, [durationInFrames - 0.45 * fps, durationInFrames], [1, 0], clamp);
-  return (
-    <AbsoluteFill style={{ background: '#000', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ opacity: inP * outP, filter: `blur(${(1 - inP) * 12}px)` }}>{children}</div>
-    </AbsoluteFill>
-  );
-};
-
-const line: React.CSSProperties = { fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: 56, letterSpacing: '-0.015em', color: '#f2f2f3' };
-
-/** Feature name -> availability -> your lockup. `mark` is your own logo, if any; never another company's. */
-export const EndSequence: React.FC<{ feature: string; availability?: string; mark?: React.ReactNode; company: string }> = ({
-  feature, availability = 'Now available', mark, company,
-}) => {
-  const { fps } = useVideoConfig();
-  return (
-    <Series>
-      <Series.Sequence durationInFrames={Math.round(1.8 * fps)} name="feature">
-        <Card last={false}><div style={line}>{feature}</div></Card>
-      </Series.Sequence>
-      <Series.Sequence durationInFrames={Math.round(1.8 * fps)} name="availability">
-        <Card last={false}><div style={{ ...line, color: '#b4b8bf' }}>{availability}</div></Card>
-      </Series.Sequence>
-      <Series.Sequence durationInFrames={Math.round(4 * fps)} name="lockup">
-        <Card last>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-            {mark ? <div style={{ width: 60, height: 60 }}>{mark}</div> : null}
-            <div style={{ ...line, fontWeight: 600, fontSize: 54, letterSpacing: '-0.02em' }}>{company}</div>
-          </div>
-        </Card>
-      </Series.Sequence>
-    </Series>
-  );
-};
+<Sequence durationInFrames={Math.round(7.6 * fps)}>
+  <EndSequence feature="Agent reviews" availability="Now available" company="Acme" mark={<AcmeMark />} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `holds` (seconds per card, fades included), `fadeIn`, `fadeOut`, `blur`, `clock`. `lead` is 0: an end
+   card's start is the beat, so it resolves out of black on its first frame (the one shot the motion audit
+   exempts, with title-card).
+2. *Slots:* `feature`, `availability`, `mark` (your own logo, never another company's) and `company`, or `cards`
+   (one node per entry of `holds`) for any other run.
+3. *Motion only:* `view(t, props)` in `end-card.view.ts` gives each card's fade; `blurAt(t, i)` its blur.
+4. *Copy and edit:* the last card never fades out; the header lists the invariants. `EndCard` in
+   `assets/EndCard.tsx` takes a beats list with gaps of black.
 
 **Variants** (the first from a built short; the rest seen in launch films, newest first).
 - *Title over the last shot (teasers):* the last shot doesn't stop: every window keeps its own trajectory and only

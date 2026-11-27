@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the query. Red: result rows arriving blurred and low, settling sharp. Yellow: text.
 
-Reveals & streams · kit: `assets/StreamIn.tsx`
+Reveals & streams · shot: `assets/shots/stream-in.tsx` (`StreamList`) · kit: `assets/StreamIn.tsx`
 
 **Looks like.** After a send, the result arrives a piece at a time: a header line, a sentence, then a list of
 rows (search results, files, orders, issues, activity lines), each entering from slightly blurred, low and transparent to sharp. No bounce.
@@ -21,27 +21,19 @@ Code blocks appear whole, not typed.
 | skeleton first | 0.6 s shimmer | partner UIs only |
 
 ```tsx
-import React from 'react';
-import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { StreamList } from './kit/shots/stream-in';
 
-/** Rows that stream in from `start` seconds, `stagger` seconds apart. */
-export const StreamList: React.FC<{ rows: React.ReactNode[]; start?: number; stagger?: number }> = ({ rows, start = 0, stagger = 0.18 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      {rows.map((row, i) => {
-        const p = spring({ frame: frame - (start + i * stagger) * fps, fps, config: { damping: 200 } });
-        return (
-          <div key={i} style={{ opacity: p, filter: `blur(${(1 - p) * 6}px)`, translate: `0px ${(1 - p) * 8}px` }}>
-            {row}
-          </div>
-        );
-      })}
-    </div>
-  );
-};
+<StreamList rows={issues.map((x) => <IssueRow key={x.id} {...x} />)} stagger={0.18} />
+// one row in its own layout: <StreamIn index={i} stagger={0.18}> (assets/StreamIn.tsx), same clock
 ```
+
+**Customize.**
+1. *Props:* `start` and `stagger` (shot-clock seconds), `rise`, `blur`, `lead` (1 s: the first rows have landed
+   and the next is mid-flight at the cut; `lead={0}` when the stream's first row is the beat), `clock`, `gap`.
+2. *Slot:* `rows` are any nodes: issue rows, files, terminal lines, cards.
+3. *Motion only:* `view(t, props)` in `stream-in.view.ts` gives each row's arrival as a reveal layer
+   (`y` the rise left, `opacity` the arrival); `StreamIn` is the same curve for a single item.
+4. *Copy and edit:* rows only fade and rise; the header lists the invariants.
 
 Rows take their full height from the start (they only fade), so the layout never jumps. If the list grows past
 the frame, scroll the container with [focus-follow](focus-follow.md).

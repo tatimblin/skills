@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the composer. Red: the typed text, the send button lighting, and the posted message. Yellow: the placeholder.
 
-Input & interaction · kit: `assets/TypeOn.tsx`
+Input & interaction · shot: `assets/shots/prompt-type-send.tsx` (`Composer`) · kit: `assets/TypeOn.tsx`, `assets/keys.ts`
 
 **Looks like.** A composer, alone or nearly so. A prompt types in character by character with a caret, mentions
 become tokens as they are typed, the box grows as lines wrap, the send button lights from grey to the accent once
@@ -16,58 +16,38 @@ bar, a terminal command. The "ask" before a result.
 
 | Parameter | Default | Range and notes |
 |---|---|---|
-| typing speed | 15 chars/s | 12-20, steady, a little seeded jitter |
+| typing speed | `cps` 7 (≈6.5 effective chars/s: `keyboard-sounds`' `fluent`) | a person typing: `cps` 5 ≈ `considered` (≈4.5-5, composing a prompt), 8.5 ≈ `fast` (≈8); above about 10 is not human. Shorten a long request by cutting the middle of the line, or speed the whole take up under a speed badge; 12-20 chars/s is for stylised title or URL type-ons, not this |
 | caret | bar, solid while typing, 1 Hz blink idle | block in a terminal |
 | send | 0.2 s: button flash, composer clears | then cut or swap to the posted message |
 | composer width | 55% of frame | 40-70% |
 | beat length | 3-7 s | |
 
 ```tsx
-import React from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Composer } from './kit/shots/prompt-type-send';
+import { keyStrokes } from './kit/keys';
 
-/** Text and token runs; tokens (an @mention, inline code) render as chips as soon as their first character lands. */
-export type Seg = { text: string; token?: boolean };
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-export const Composer: React.FC<{ segs: Seg[]; start?: number; cps?: number; sendAt?: number; accent?: string; placeholder?: string }> = ({
-  segs, start = 0.4, cps = 15, sendAt, accent = '#5e6ad2', placeholder = 'Message…',
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const total = segs.reduce((n, s) => n + s.text.length, 0);
-  const n = Math.floor(interpolate(frame, [start * fps, start * fps + (total / cps) * fps], [0, total], clamp));
-  const sent = sendAt !== undefined && frame >= sendAt * fps;
-  const idle = n === total || n === 0;
-  const caretOn = !sent && (!idle || Math.floor(frame / (fps / 2)) % 2 === 0);
-  let left = n;
-  return (
-    <div style={{ width: 1040, padding: '22px 26px', borderRadius: 14, background: '#141518', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.09)', fontFamily: "'Inter', sans-serif", fontSize: 30, lineHeight: 1.45, color: '#f2f2f3' }}>
-      <div style={{ minHeight: 44 }}>
-        {n === 0 || sent ? <span style={{ color: '#5c6068' }}>{sent ? '' : placeholder}</span> : null}
-        {!sent &&
-          segs.map((s, i) => {
-            const shown = s.text.slice(0, Math.max(0, left));
-            left -= s.text.length;
-            if (!shown) return null;
-            return s.token ? (
-              <span key={i} style={{ padding: '1px 6px', borderRadius: 6, background: `${accent}40`, color: '#c9ceff' }}>{shown}</span>
-            ) : (
-              <span key={i} style={{ whiteSpace: 'pre-wrap' }}>{shown}</span>
-            );
-          })}
-        <span style={{ display: 'inline-block', width: 2, height: 34, verticalAlign: -6, background: '#f2f2f3', opacity: caretOn ? 1 : 0 }} />
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
-        <div style={{ width: 40, height: 40, borderRadius: 20, background: n > 0 && !sent ? accent : '#2a2b30' }} />
-      </div>
-    </div>
-  );
-};
+const runs = [{ text: 'Ask ' }, { text: '@release', token: true }, { text: ' to draft the notes' }];
+<Sequence durationInFrames={5.2 * fps}>
+  <Composer segs={runs} start={0.4} cps={7} sendAt={5.6} posted={<MyBubble />} />
+</Sequence>
+// sound: the same arguments, so each click lands on its character
+<KeyClicks strokes={keyStrokes(runs.map((r) => r.text).join(''), 0.4, 7, fps)} pack={pack} />
 ```
 
-Cut to the posted message (or [chat-stream](chat-stream.md)) at `sendAt`. For sound, use `keyFrames()` from the
-kit's `TypeOn.tsx` so every key click lands on its character.
+**Customize.**
+1. *Props:* `start`, `cps`, `seed` and `sendAt` (shot-clock seconds), `lead` (1 s: the request is already typing
+   at the cut; `lead={0}` when the first key is the beat), `push` (the composer's slow linear push), `accent`,
+   `placeholder`, `clock`.
+2. *Slots:* `segs` are the runs (tokens chip as their first character lands); `posted` is what posts at `sendAt`.
+3. *Motion only:* `view(t, props)` in `prompt-type-send.view.ts` gives `typed`, `sent`, the key `frames` and the
+   layers (the composer's push, one reveal per character, the posted bubble): draw any input with it.
+4. *Copy and edit:* characters on screen come only from `keyFrames()`; the header lists the invariants.
+
+Cut to the posted message (or [chat-stream](chat-stream.md)) at `sendAt`. For sound, `keyStrokes(text, start, cps,
+fps, seed, lead)` from `assets/keys.ts` (re-exported by `TypeOn.tsx`) returns `{ frame, code, key }[]` for the
+`keyboard-sounds` skill's `<KeyClicks strokes={...} pack={...} />` (it has no `at`/`text` props any more); keys
+typed before the cut are left out. If that skill draws the text too, use its `typedStrokes(text, startFrame, fps)`
+for both picture and sound instead.
 
 **Variations.**
 - *Tilted composer:* the same component on a [tilted plane](tilted-plane.md) with a [focus band](depth-of-field.md)

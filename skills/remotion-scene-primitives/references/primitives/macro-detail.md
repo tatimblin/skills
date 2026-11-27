@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the control at macro. Red: the indicator sliding to the new option. Yellow: option labels; grey: neighbours in blur.
 
-Camera & planes
+Camera & planes · shot: `assets/shots/macro-detail.tsx` (`SegmentedMacro`)
 
 **Looks like.** An extreme close-up of one button, toggle, pill or line of text, filling 30-60% of the frame
 width with its neighbours falling into blur. The beat is a single state change: a segmented control slides from
@@ -20,49 +20,25 @@ is the feature. A payoff usually reads in a normal framing; a macro per beat mak
 | icon/colour swap | 0.2 s crossfade | |
 | press | scale 1 → 0.97 → 1 over 6 frames | |
 | shot length | 1.5-3 s | |
+| push, drift | +2%/s, 8 px/s | the control is never parked, even before the switch |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { SegmentedMacro } from './kit/shots/macro-detail';
 
-/** A segmented control that switches from option `from` to `to` at `switchAt` seconds, shot at macro. */
-export const SegmentedMacro: React.FC<{ options: string[]; from: number; to: number; switchAt?: number; scale?: number }> = ({
-  options, from, to, switchAt = 0.8, scale = 3.2,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const p = spring({ frame: frame - switchAt * fps, fps, config: { damping: 200 }, durationInFrames: 0.3 * fps });
-  const w = 84; // each option's width at 1×, px
-  const index = from + (to - from) * p;
-  return (
-    <AbsoluteFill style={{ background: '#000', alignItems: 'center', justifyContent: 'center' }}>
-      <div
-        style={{
-          scale,
-          position: 'relative', display: 'flex', padding: 2, borderRadius: 8,
-          background: '#16171a', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08)',
-          fontFamily: "'Inter', system-ui, sans-serif", fontSize: 13, fontWeight: 500,
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute', top: 2, bottom: 2, left: 2, width: w, borderRadius: 6,
-            background: '#2a2b30', translate: `${index * w}px 0px`,
-          }}
-        />
-        {options.map((o, i) => {
-          const near = Math.max(0, 1 - Math.abs(index - i));
-          return (
-            <div key={o} style={{ position: 'relative', width: w, padding: '5px 0', textAlign: 'center', color: near > 0.5 ? '#f2f2f3' : '#8a8f98' }}>
-              {o}
-            </div>
-          );
-        })}
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={2 * fps}>
+  <SegmentedMacro options={['Diff', 'Guide', 'Files']} from={0} to={1} switchAt={1.8} scale={3.2} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `from`/`to` (option indices), `switchAt` and `slide` (shot-clock seconds: frame 0 is `lead`, 1 s, so
+   1.8 switches 0.8 s in), `scale` and `push` (a slow push the whole shot), `drift` (px/s), `width`/`height`/`pad`
+   and the colours `track`, `indicator`, `text`, `muted`, `clock`.
+2. *Slots:* `options` are any nodes (labels, icons); `around` draws the neighbours behind the control.
+3. *Motion only:* `view(t, props)` in `macro-detail.view.ts` gives the control's push and drift as a layer and the
+   indicator's `index`; drive your own control (a toggle, a status icon) from it.
+4. *Copy and edit:* the switch is the one thing that begins on screen; everything else is already moving at the
+   cut. The header lists the invariants.
 
 Wrap it in a tilted plane (tilt about 25°, turn -12°) and a focus band so the neighbours blur.
 

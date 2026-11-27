@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the dial. Red: a bead on its rim, to follow the swing from the wide view to the close, steep one.
 
-Transitions
+Transitions · shot: `assets/shots/whip.tsx` (`WhipReangle`)
 
 **Looks like.** A fast camera swing with heavy motion blur that jumps from one view of the same object to a much
 closer, steeper one, without a cut. Mid-whip only a bright rim or edge reads, a hot arc in a corner, and it
@@ -16,42 +16,29 @@ board while keeping continuity. At most once per film.
 | Parameter | Default | Range and notes |
 |---|---|---|
 | length | 0.8 s | 0.6-1 s re-angle; 0.3 s pan |
-| curve | `Easing.inOut(Easing.exp)` | strong |
+| curve | `EASE.inOut` on top of a steady carry | `EASE.whip` (expo) is stronger; raise `drift` with it so the stage still carries speed at both ends |
 | re-angle | rotateX 62 → 70°, rotateZ 0 → -25°, scale 1 → 1.8 | |
 | blur | `sin(p·π) × 14 px` | peaks mid-move, 0 at both ends |
 | glint | brightness 1 → 1.6 → 1 | |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { WhipReangle } from './kit/shots/whip';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** Swings the stage from pose A to pose B starting at `at` seconds. Children are centred on the stage plane. */
-export const WhipReangle: React.FC<{ children: React.ReactNode; at?: number; seconds?: number }> = ({ children, at = 0.5, seconds = 0.8 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const p = interpolate(frame, [at * fps, (at + seconds) * fps], [0, 1], { ...clamp, easing: Easing.inOut(Easing.exp) });
-  const smear = Math.sin(p * Math.PI);
-  const stage = (offset: number) => (
-    // A zero-size anchor at frame centre: the rotating plane is only as big as its content. A frame-sized plane
-    // tilted 70° and scaled 1.8× crosses the camera (z > perspective) and Chrome drops the whole layer.
-    <div style={{ position: 'absolute', left: '50%', top: '50%', transform: `rotateX(${62 + 8 * p}deg) rotateZ(${-25 * p + offset}deg) scale(${1 + 0.8 * p})` }}>
-      <div style={{ translate: '-50% -50%', width: 'max-content' }}>{children}</div>
-    </div>
-  );
-  return (
-    // The black ground sits outside the blur: a blurred full-frame fill pulls transparency in at the edges.
-    <AbsoluteFill style={{ background: '#000' }}>
-      <AbsoluteFill style={{ perspective: 900, filter: `blur(${smear * 14}px) brightness(${1 + smear * 0.6})` }}>
-        {stage(0)}
-        {/* Fake directional blur: faint copies trailing along the swing, only while it moves. */}
-        {smear > 0.05 ? [1, 2, 3].map((k) => <AbsoluteFill key={k} style={{ opacity: 0.25 / k, perspective: 900 }}>{stage(k * 3 * smear)}</AbsoluteFill>) : null}
-      </AbsoluteFill>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={Math.round(1.6 * fps)}>
+  <WhipReangle at={1.5} duration={0.8}>
+    <Dial />
+  </WhipReangle>
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `at` (shot-clock seconds the whip starts: 1.5 is 0.5 s after the cut), `duration`, `from` / `to`
+   (tilt, turn, zoom of the stage), `drift` (the steady carry per second on every field, same signs as the whip,
+   so the stage is turning before and after it), `ease`, `blur`, `lead`, `clock`, `perspective`.
+2. *Slot:* `children` is the object being whipped around, centred on the stage plane.
+3. *Motion only:* `view(t, props)` in `whip.view.ts` gives the stage pose; `whipAt(t)` the progress and the smear.
+4. *Copy and edit:* keep the zero-size anchor (a frame-sized plane tilted 70° and scaled 1.8× crosses the camera
+   and Chrome drops it) and the black ground outside the blur; the header lists the invariants.
 
 The trailing copies triple the render cost for those few frames only. For true motion blur, wrap the moving scene
 in `@remotion/motion-blur` instead (it re-renders sub-frames).

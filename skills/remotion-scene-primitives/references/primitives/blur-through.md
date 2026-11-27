@@ -4,7 +4,7 @@
 
 *Guide.* Blue: shot A, smearing out. Red: shot B, resolving in out of the same blur.
 
-Transitions
+Transitions · shot: `assets/shots/blur-through.tsx` (`BlurThrough`)
 
 **Looks like.** The outgoing shot smears into a heavy blur and fades while the next resolves out of the same blur.
 Half a second. The house uses it only into and out of black, between two screens of the same app, and for every
@@ -21,41 +21,22 @@ For shot-to-shot inside a demo, cut hard (see the cut vocabulary below).
 | fade to black | 0.7 s, then 0.5-1 s of pure black | the beat before the end cards |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, Sequence, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { BlurThrough } from './kit/shots/blur-through';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** Blurs its children in over the first `len` frames and out over the last `len` (either can be off). */
-const BlurEdges: React.FC<{ children: React.ReactNode; len: number; enter: boolean; exit: boolean }> = ({ children, len, enter, exit }) => {
-  const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-  const ease = Easing.bezier(0.65, 0, 0.35, 1);
-  const a = enter ? interpolate(frame, [0, len], [0, 1], { ...clamp, easing: ease }) : 1;
-  const b = exit ? interpolate(frame, [durationInFrames - len, durationInFrames], [1, 0], { ...clamp, easing: ease }) : 1;
-  const p = Math.min(a, b);
-  return <AbsoluteFill style={{ opacity: p, filter: p < 1 ? `blur(${(1 - p) * 20}px)` : undefined }}>{children}</AbsoluteFill>;
-};
-
-/** Two shots overlapping by `overlap` seconds: A blurs out while B resolves in. */
-export const BlurThrough: React.FC<{ a: React.ReactNode; b: React.ReactNode; aSeconds: number; bSeconds: number; overlap?: number }> = ({
-  a, b, aSeconds, bSeconds, overlap = 0.45,
-}) => {
-  const { fps } = useVideoConfig();
-  const len = Math.round(overlap * fps);
-  const aLen = Math.round(aSeconds * fps);
-  return (
-    <AbsoluteFill style={{ background: '#000' }}>
-      <Sequence durationInFrames={aLen} name="A">
-        <BlurEdges len={len} enter={false} exit>{a}</BlurEdges>
-      </Sequence>
-      <Sequence from={aLen - len} durationInFrames={Math.round(bSeconds * fps)} name="B">
-        <BlurEdges len={len} enter exit={false}>{b}</BlurEdges>
-      </Sequence>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={Math.round(2.15 * fps)}>
+  <BlurThrough a={<InboxShot />} b={<ResultShot />} aSeconds={1.2} bSeconds={1.4} overlap={0.45} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `aSeconds`, `bSeconds` (on screen), `overlap` (the crossfade), `blur` (peak px), `aDrift` / `bDrift`
+   (each side's own px/s and push per second, so neither freezes while it blurs), `lead` (1 s: both are already
+   drifting at the cut), `clock`.
+2. *Slots:* `a` and `b` are whole shots; each sits in its own Sequence, so its content's frame 0 is where it
+   first appears.
+3. *Motion only:* `view(t, props)` in `blur-through.view.ts` gives both sides as layers (drift, push, opacity);
+   `crossAt(t)` is the crossfade alone, for a `@remotion/transitions` presentation of your own.
+4. *Copy and edit:* keep the black ground outside the blurred layers; the header lists the invariants.
 
 With `@remotion/transitions` installed, the same look is a custom presentation in a `<TransitionSeries>`
 (outgoing `blur(0 → 20px)` + opacity, incoming mirrored).

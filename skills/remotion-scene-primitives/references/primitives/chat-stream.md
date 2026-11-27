@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the person's message. Red: the replies, each arriving as a blurred ghost while the stack eases up. Yellow: text.
 
-Reveals & streams
+Reveals & streams · shot: `assets/shots/chat-stream.tsx` (`ChatStream`)
 
 **Looks like.** A bare chat column, no window, no sidebar, no backdrop, face-on and still, on near-black with lots
 of negative space. Each new reply first appears as a dim, blurred ghost, then sharpens, while the stack eases up
@@ -18,52 +18,35 @@ Pick this *or* the tilted look for a film, not both in one scene.
 | Parameter | Default | Range and notes |
 |---|---|---|
 | reply entry | blur 12 → 0 px, opacity 0.3 → 1 over 0.7 s | `bezier(0.16, 1, 0.3, 1)` |
-| stack push | 0.6 s | `bezier(0.65, 0, 0.35, 1)` |
+| stack push | 0.6 s to each target, plus an 8 px/s drift | one monotone spline through the targets (carry ends), never eased to rest per reply |
 | cadence | one reply per 3 s | repeat 3× |
 | column | left or upper two-thirds | message text ≈ 2.5% of frame height |
 | exit | whole chat dims to black over 0.7 s | |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { ChatStream } from './kit/shots/chat-stream';
 
-export type Msg = { at: number; height: number; node: React.ReactNode };
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** Messages arrive at `at` seconds; the stack moves so the newest message's top sits at `anchor` px. */
-export const ChatStream: React.FC<{ messages: Msg[]; anchor?: number; gap?: number }> = ({ messages, anchor = 420, gap = 28 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const top = 120; // the column's top edge in the frame, px
-  const tops = messages.map((_, i) => messages.slice(0, i).reduce((s, m) => s + m.height + gap, 0));
-  // The scroll that puts message i's top at `anchor`; each arrival eases from the last target to its own.
-  const target = (i: number) => (i < 0 ? 0 : Math.max(0, top + tops[i] - anchor));
-  const offset = messages.reduce(
-    (sum, m, i) =>
-      sum +
-      interpolate(frame, [m.at * fps, (m.at + 0.6) * fps], [0, target(i) - target(i - 1)], {
-        ...clamp,
-        easing: Easing.bezier(0.65, 0, 0.35, 1),
-      }),
-    0,
-  );
-  return (
-    <AbsoluteFill style={{ background: '#0b0c0d' }}>
-      <div style={{ position: 'absolute', left: 160, top, width: 1100, translate: `0px ${-offset}px` }}>
-        {messages.map((m, i) => {
-          const p = interpolate(frame, [m.at * fps, (m.at + 0.7) * fps], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
-          if (frame < m.at * fps) return null;
-          return (
-            <div key={i} style={{ position: 'absolute', top: tops[i], height: m.height, opacity: 0.3 + 0.7 * p, filter: `blur(${(1 - p) * 12}px)` }}>
-              {m.node}
-            </div>
-          );
-        })}
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={8 * fps}>
+  <ChatStream
+    anchor={460}
+    messages={[
+      { at: 0, height: 160, node: <Bubble from="me">Watch the deploy and tell me when it's green</Bubble> },
+      ...[0.8, 3.8, 6.8].map((at) => ({ at, height: 210, node: <Reply /> })), // shot-clock seconds
+    ]}
+  />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `anchor` (where the newest message's top settles), `top`, `gap`, `entry` (0.7 s sharpen), `push`
+   (0.6 s), `drift` (the stack's own slow climb, 8 px/s, so it never parks between replies), `lead` (1 s: the
+   first reply is mid-entry at the cut; `lead={0}` when the first message appearing is the beat), `clock`, `left`,
+   `width`, `background`.
+2. *Slots:* each message's `node` is any UI: a bubble, a card with an unfurl, a posted command.
+3. *Motion only:* `view(t, props)` in `chat-stream.view.ts` gives the stack as an object layer (one carried move)
+   and each message as a reveal (`opacity` 0.3 → 1; blur follows it).
+4. *Copy and edit:* the header lists the invariants; the stack glides on a spline through the scroll targets, it
+   never eases to each reply and stops.
 
 Give each message its height (measure once in Studio, or compute from line count × line height) so the stack
 never depends on runtime layout.

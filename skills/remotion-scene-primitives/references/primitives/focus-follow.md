@@ -4,7 +4,7 @@
 
 *Guide.* Red: the newest row, always the sharp one at the anchor. Blue: older rows, going soft and dim as they scroll away.
 
-Reveals & streams
+Reveals & streams · shot: `assets/shots/focus-follow.tsx` (`FocusFeed`)
 
 **Looks like.** A feed or timeline grows one row at a time, and the newest row is always the sharp one: the
 content glides up so it lands in the focus band while older rows go soft, dim and scroll away. Attention stays on
@@ -18,50 +18,32 @@ point of the shot. In a teaser, prefer a band that holds while rows arrive insid
 | Parameter | Default | Range and notes |
 |---|---|---|
 | arrival interval | 1.2 s | 0.3-0.5 s list rows; 1-1.5 s meaningful events |
-| scroll to each row | 0.6 s | spring `{damping: 200}` |
+| scroll | one speed, `rowHeight / every` | row i reaches the anchor 0.3 s after it arrives; never an ease to each row |
 | newest row at | 58% of frame height | 55-65% |
 | older rows | blur +2 px and opacity -15% per step | floor at 40% opacity |
 | row entry | opacity + rise 10 px; icon pops with spring `{damping: 12}` | |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { FocusFeed } from './kit/shots/focus-follow';
 
-/** Row i arrives at `start + i * every` seconds; the newest sits at `anchor` (0-1 of frame height). */
-export const FocusFeed: React.FC<{ rows: React.ReactNode[]; rowHeight?: number; start?: number; every?: number; anchor?: number }> = ({
-  rows, rowHeight = 96, start = 0.3, every = 1.2, anchor = 0.58,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps, height } = useVideoConfig();
-  const arrive = rows.map((_, i) => spring({ frame: frame - (start + i * every) * fps, fps, config: { damping: 200 } }));
-  // Fractional count of arrived rows: it drives the scroll and each row's age.
-  const shown = arrive.reduce((s, p) => s + p, 0);
-  const scroll = Math.max(0, shown - 1) * rowHeight;
-  return (
-    <AbsoluteFill style={{ background: '#0b0c0d' }}>
-      <div style={{ position: 'absolute', left: 240, right: 240, top: height * anchor, translate: `0px ${-scroll}px` }}>
-        {rows.map((row, i) => {
-          const age = Math.max(0, shown - 1 - i);
-          const p = arrive[i];
-          return (
-            <div
-              key={i}
-              style={{
-                height: rowHeight,
-                opacity: p * Math.max(0.4, 1 - age * 0.15),
-                filter: `blur(${age * 2 + (1 - p) * 4}px)`,
-                translate: `0px ${(1 - p) * 10}px`,
-              }}
-            >
-              {row}
-            </div>
-          );
-        })}
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={6 * fps}>
+  <FocusFeed
+    rowHeight={124}
+    every={1.2}
+    rows={steps.map((s) => <ActivityRow key={s.id} {...s} />)} // placed → packed → shipped → delivered
+  />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `rowHeight`, `start` and `every` (shot-clock seconds), `land` (seconds from a row's arrival to the
+   anchor), `anchor` (0-1 of `frameHeight`: 1080, or 1920 for 9:16), `inset`, `lead` (1 s: the feed is already
+   gliding and a row settling at the cut), `clock`, `background`.
+2. *Slot:* `rows` are any nodes, one per event.
+3. *Motion only:* `view(t, props)` in `focus-follow.view.ts` gives the feed as one object on one linear move and
+   each row as a reveal; `rowState(t, i)` gives a row's arrival and age for your own blur or dim.
+4. *Copy and edit:* the header lists the invariants; the feed glides at one speed, it never eases to each row and
+   stops.
 
 **Variations.**
 - *Tilted one-take:* put the feed on a [tilted plane](tilted-plane.md) (yaw ±20°) inside a

@@ -4,7 +4,7 @@
 
 *Guide.* Yellow: the fixed prefix. Red: the last word, cycling.
 
-Text & titles
+Text & titles · shot: `assets/shots/rolling-word.tsx` (`RollingWord`)
 
 **Looks like.** A centred line with a fixed grey prefix ("Open in", "Agents for") and a white last word that
 cycles through options: the outgoing word lifts 8 px and fades out with a blur, the incoming one rises from below
@@ -22,45 +22,20 @@ and sharpens, and the line re-centres smoothly as the word's width changes. Abou
 | width | measured or estimated per word, interpolated | |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { RollingWord } from './kit/shots/rolling-word';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/**
- * `widths` are each word's rendered width in em; pass measured values (measureText from @remotion/layout-utils)
- * for exact re-centring, or let the 0.56 em-per-character estimate do.
- */
-export const RollingWord: React.FC<{ prefix: string; words: string[]; every?: number; widths?: number[] }> = ({ prefix, words, every = 1.1, widths }) => {
-  const frame = useCurrentFrame();
-  const { fps, height } = useVideoConfig();
-  const size = height * 0.06;
-  const i = Math.min(words.length - 1, Math.floor(frame / (every * fps)));
-  const local = frame - i * every * fps;
-  const p = i === 0 ? 1 : interpolate(local, [0, 0.3 * fps], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
-  const w = (k: number) => (widths?.[k] ?? words[k].length * 0.56) * size;
-  const width = i === 0 ? w(0) : w(i - 1) + (w(i) - w(i - 1)) * p;
-  const word = (k: number, enter: boolean) => {
-    const q = enter ? p : 1 - p;
-    return (
-      <span key={k} style={{ position: 'absolute', left: 0, whiteSpace: 'nowrap', opacity: q, filter: `blur(${(1 - q) * 4}px)`, translate: `0px ${(enter ? 1 : -1) * (1 - q) * 8}px` }}>
-        {words[k]}
-      </span>
-    );
-  };
-  return (
-    <AbsoluteFill style={{ background: '#000', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ display: 'flex', gap: size * 0.28, fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: size, letterSpacing: '-0.015em' }}>
-        <span style={{ color: '#8a8f98' }}>{prefix}</span>
-        <span style={{ position: 'relative', display: 'inline-block', width, height: size * 1.2, color: '#f2f2f3' }}>
-          {i > 0 && p < 1 ? word(i - 1, false) : null}
-          {word(i, true)}
-        </span>
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={3.3 * fps}>
+  <RollingWord prefix="Built for" words={['teams', 'projects', 'everyone']} every={1.1} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `start` and `every` (shot-clock seconds), `rise` (px in and out), `creep` (px/s the held word keeps
+   rising, so no word is parked at a cut), `widths` (measured em widths), `size`, `lead` (1 s), `clock`.
+2. *Slots:* `prefix` is any node; `words` are strings (their widths drive the re-centring).
+3. *Motion only:* `view(t, props)` in `rolling-word.view.ts` gives each word as a reveal layer and the entry `p`
+   that drives the slot's width.
+4. *Copy and edit:* every word moves one way (up) for its whole life; the header lists the invariants.
 
 **Variations.**
 - *Prefix fixed:* left-align the line at a fixed x so the prefix never moves (both seen).

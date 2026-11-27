@@ -4,7 +4,7 @@
 
 *Guide.* Grey: the window already in the frame. Red: the second window, swinging in on one arc about a pivot in front of the stack. Blue: its card, landing over the first window. Yellow: text.
 
-Camera & planes · kit: `assets/path.ts` (`approach`)
+Camera & planes · shot: `assets/shots/arc-in.tsx` (`ArcIn`) · kit: `assets/path.ts` (`approach`)
 
 **Looks like.** A window enters on one arc about a pivot in front of the stack, like a door or a page swinging
 in. Its angle falls from about 70° toward 0 fast, then keeps creeping past it, so it never settles: one
@@ -20,69 +20,27 @@ arrives.
 | start angle | 70° | 60-75° on the arc |
 | pivot radius | 1500 px | the window sits on a circle whose centre is in front of the stack, so it stays in front |
 | time constant τ | a third of the time to its payoff | 95% of the way at 3τ |
-| creep | 0.5°/s | it keeps turning after it arrives; never 0 |
+| creep | 1.5°/s | 1-2; it keeps turning after it arrives; under 1 it has all but stopped by the last frame |
 | turn of the window | rotateY = -0.6 × the arc angle | plus a little rotateX and roll that fade out with the swing |
 | beneath | dim 0 → 0.45, blur 0 → 2 px | eased in with the swing |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { ArcIn } from './kit/shots/arc-in';
 
-const rad = (d: number) => (d * Math.PI) / 180;
-
-/** `front` swings in on one arc over `back` and never settles. Both are w × h sheets (the same size). */
-export const ArcIn: React.FC<{
-  back: React.ReactNode;
-  front: React.ReactNode;
-  w: number;
-  h: number;
-  /** Seconds the swing starts; at 0 it is already under way on the first frame. */
-  at?: number;
-  /** Degrees on the arc when the swing starts. */
-  start?: number;
-  radius?: number;
-  /** Seconds: the exponential's time constant. */
-  tau?: number;
-  /** Degrees per second it keeps turning once in. */
-  creep?: number;
-  /** Where the front sheet ends up over the back one, px. */
-  offset?: [number, number];
-  /** The camera on the stage. */
-  view?: { tilt: number; turn: number; zoom: number };
-}> = ({ back, front, w, h, at = 0, start = 70, radius = 1500, tau = 0.8, creep = 0.5, offset = [120, 140], view = { tilt: 22, turn: -10, zoom: 0.7 } }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s = frame / fps;
-  const k = s < at ? 0 : 1 - Math.exp(-(s - at) / tau);
-  const alpha = start * (1 - k) - creep * Math.max(0, s - at);
-  const a = rad(alpha);
-  const fx = offset[0] + radius * Math.sin(a);
-  const fz = 16 + radius * (1 - Math.cos(a));
-  const fy = offset[1] - 200 * (1 - k);
-  const sheet: React.CSSProperties = { position: 'absolute', left: 0, top: 0, width: w, height: h, transformStyle: 'preserve-3d', transformOrigin: '50% 50%' };
-  return (
-    <AbsoluteFill style={{ background: '#000', perspective: 1600 }}>
-      <div
-        style={{
-          position: 'absolute', left: '50%', top: '50%', transformStyle: 'preserve-3d',
-          transform: `scale(${view.zoom}) rotateX(${view.tilt}deg) rotateZ(${view.turn}deg) translate(${-(w + offset[0]) / 2}px, ${-(h + offset[1]) / 2}px)`,
-        }}
-      >
-        {/* the window beneath drifts on its own, slowly up and back, and softens as it is covered */}
-        <div style={{ ...sheet, transform: `translate3d(0px, ${-5 * s}px, ${-8 * s}px) rotateZ(${-0.1 * s}deg)` }}>
-          <div style={{ filter: k > 0.02 ? `blur(${2 * k}px)` : undefined }}>{back}</div>
-          <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${0.45 * k})` }} />
-        </div>
-        {s >= at ? (
-          <div style={{ ...sheet, transform: `translate3d(${fx}px, ${fy}px, ${fz}px) rotateX(${8 * (1 - k)}deg) rotateY(${-0.6 * alpha}deg) rotateZ(${4 * (1 - k)}deg)` }}>
-            {front}
-          </div>
-        ) : null}
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={3 * fps}>
+  <ArcIn back={<HerTerminal />} front={<HisTerminal />} w={900} h={600} start={62} radius={1300} tau={0.55} offset={[150, 150]} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `w`/`h`, `at` (shot-clock second the swing starts; frame 0 is `lead`, 1 s, so `at: 0` is a second
+   into the swing at the cut, `at: 1.4` starts it 0.4 s in when the arrival is the beat), `start`, `radius`, `tau`,
+   `creep`, `offset`, `camera` (`{ tilt, turn, zoom }`), `perspective`, `clock`.
+2. *Slots:* `back` (the window already there) and `front` (the one swinging in): any UI, the same size.
+3. *Motion only:* `view(t, props)` in `arc-in.view.ts` gives both windows as layers; `swingAt()` the swing's
+   progress (for the dim beneath).
+4. *Copy and edit:* the swing is `approach()` plus the creep, the back window drifts on its own; the header lists
+   the invariants.
 
 The swing is `approach()` from `assets/path.ts` (`1 - exp(-(s - s0) / τ)`) plus the creep. With a tilted-plane
 camera, put both windows on one stage inside `TiltedPlane` and place each with its own `translate3d` and

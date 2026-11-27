@@ -10,14 +10,14 @@
  *   node "$SKILL_DIR/guides/render.mjs" --project /tmp/guides --only whip,end-card
  *   node "$SKILL_DIR/guides/render.mjs" --project /tmp/guides --studio   # copy only, then `npx remotion studio src/guides/index.ts`
  *
- * It copies assets/ and guides/ into <project>/src, extracts each primitive's first ```tsx block into
- * <project>/src/snippets/<slug>.tsx (the guides import some of them, so a strip shows exactly what the snippet
- * does), bundles once, renders one still per primitive at 1/6 scale (three 1920 x 1080 panels -> 972 x 180, or
+ * It copies assets/ (the kit and its shots, assets/shots/<slug>.tsx) and guides/ into <project>/src (the guides
+ * import the shots themselves, so a strip shows exactly what the shot does), bundles once, renders one still per primitive at 1/6 scale (three 1920 x 1080 panels -> 972 x 180, or
  * three 1080 x 1920 -> 552 x 320 for a vertical one), converts it to WebP at quality 70 (Pillow; Remotion's own
  * WebP when Pillow is missing) and writes it into the skill. The PNGs stay in <project>/out.
- * Look at every strip before keeping it.
+ * Look at every strip before keeping it. It chdirs into <project> before rendering, so Remotion's browser download
+ * lands in <project>/node_modules/.remotion, never in the skill, whatever directory you run it from.
  */
-import { cpSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -29,7 +29,7 @@ const flag = (name) => {
   const i = args.indexOf(name);
   return i === -1 ? undefined : args[i + 1];
 };
-const project = flag('--project');
+const project = flag('--project') && path.resolve(flag('--project'));
 if (!project) {
   console.error('usage: render.mjs --project <scratch remotion project> [--only slug,slug] [--studio] [--quality 70]');
   process.exit(2);
@@ -38,22 +38,22 @@ const only = flag('--only')?.split(',');
 const quality = Number(flag('--quality') ?? 70);
 const src = path.join(project, 'src');
 
-// 1. Copy the kit and the guides, and extract the snippets.
-mkdirSync(path.join(src, 'snippets'), { recursive: true });
+// 1. Copy the kit (with its shots) and the guides; a stale copy is replaced whole.
+mkdirSync(src, { recursive: true });
+for (const dir of ['assets', 'guides', 'snippets']) rmSync(path.join(src, dir), { recursive: true, force: true });
 cpSync(path.join(SKILL, 'assets'), path.join(src, 'assets'), { recursive: true });
 cpSync(path.join(SKILL, 'guides'), path.join(src, 'guides'), { recursive: true });
 const prims = path.join(SKILL, 'references', 'primitives');
-for (const file of readdirSync(prims).filter((f) => f.endsWith('.md'))) {
-  const block = /```tsx\n([\s\S]*?)```/.exec(readFileSync(path.join(prims, file), 'utf8'));
-  if (block) writeFileSync(path.join(src, 'snippets', file.replace(/\.md$/, '.tsx')), block[1]);
-}
 const entry = path.join(src, 'guides', 'index.ts');
 if (args.includes('--studio')) {
   console.log(`copied; run: cd ${project} && npx remotion studio ${path.relative(project, entry)}`);
   process.exit(0);
 }
 
-// 2. Bundle once and render one strip per guide with the project's own Remotion.
+// 2. Bundle once and render one strip per guide with the project's own Remotion. Work from inside the project:
+// Remotion caches its browser under the cwd's nearest package.json (node_modules/.remotion), or in <cwd>/.remotion
+// when there is none, so running this from the skill would download Chrome into the skill.
+process.chdir(project);
 const req = createRequire(path.join(project, 'package.json'));
 const load = (name) => import(pathToFileURL(req.resolve(name)).href);
 const { bundle } = await load('@remotion/bundler');

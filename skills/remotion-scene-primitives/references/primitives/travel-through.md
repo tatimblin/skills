@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the window the shot was about, leaving frame left. Red: the next window, already moving on its own, entering right. Grey arrow: the camera's direction and speed, the same in every frame.
 
-Transitions
+Transitions · shot: `assets/shots/travel-through.tsx` (`TravelThrough`)
 
 **Looks like.** The camera keeps moving past one window, through black or past its edge, and finds the next one
 already in motion. The change of subject is a place, not an edit: the camera's speed and direction carry
@@ -23,48 +23,25 @@ seen twice, two places that aren't next to each other), use a plain hard cut ins
 | handover | 0.6-1.2 s | the time with neither window centred |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { TravelThrough } from './kit/shots/travel-through';
 
-type Drift = { x?: number; y?: number; z?: number; ry?: number };
-
-/** The camera slides past `a` to `b` at one speed; `b` is already moving on its own. */
-export const TravelThrough: React.FC<{
-  a: React.ReactNode;
-  b: React.ReactNode;
-  /** Stage px between the two windows' centres. */
-  gap?: number;
-  /** Camera px per second, constant the whole shot. */
-  speed?: number;
-  /** The camera's x on frame 0 (it is already moving). */
-  start?: number;
-  /** `b`'s own motion per second, and its depth. */
-  drift?: Drift;
-  depth?: number;
-  view?: { tilt: number; turn: number; yaw: number; zoom: number };
-}> = ({ a, b, gap = 1700, speed = 700, start = -300, drift = { x: 40, z: -30, ry: -2 }, depth = -200, view = { tilt: 20, turn: -8, yaw: -10, zoom: 0.8 } }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s = frame / fps;
-  const cam = start + speed * s;
-  const centred: React.CSSProperties = { position: 'absolute', left: 0, top: 0, translate: '-50% -50%', transformStyle: 'preserve-3d' };
-  return (
-    <AbsoluteFill style={{ background: '#000', perspective: 1600 }}>
-      <div
-        style={{
-          position: 'absolute', left: '50%', top: '50%', transformStyle: 'preserve-3d',
-          transform: `scale(${view.zoom}) rotateX(${view.tilt}deg) rotateY(${view.yaw}deg) rotateZ(${view.turn}deg) translateX(${-cam}px)`,
-        }}
-      >
-        <div style={centred}>{a}</div>
-        <div style={{ position: 'absolute', left: 0, top: 0, transformStyle: 'preserve-3d', transform: `translate3d(${gap + (drift.x ?? 0) * s}px, ${(drift.y ?? 0) * s}px, ${depth + (drift.z ?? 0) * s}px) rotateY(${(drift.ry ?? 0) * s}deg)` }}>
-          <div style={centred}>{b}</div>
-        </div>
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={Math.round(2.5 * fps)}>
+  <TravelThrough
+    a={<WindowChrome width={1000} height={640} title="Prompt">…</WindowChrome>}
+    b={<WindowChrome width={1000} height={640} title="Result">…</WindowChrome>}
+    gap={1500} speed={650} bDrift={{ x: 40, z: -30, ry: -2 }}
+  />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `speed` (camera px/s, constant), `start` (the camera's stage x at clock 0, `lead` before the cut),
+   `gap`, `depth`, `aDrift` / `bDrift` (each window's own motion per second), `angles` (tilt, turn, yaw, zoom),
+   `lead`, `clock` (output time, to carry the move across a cut), `perspective`.
+2. *Slots:* `a` and `b` are the two windows: any UI.
+3. *Motion only:* `view(t, props)` in `travel-through.view.ts` gives the camera pose and both windows as layers.
+4. *Copy and edit:* one camera speed, no re-angle at the handover, each window its own drift; the header lists
+   the invariants.
 
 With the kit, it is one `TiltedPlane` over a stage holding both windows, its camera on `steady()` or `glide()`
 from `assets/path.ts` with keys on both sides of the handover, so the speed is continuous. When the move spans a

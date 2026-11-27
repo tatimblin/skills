@@ -4,7 +4,7 @@
 
 *Guide.* Blue: node pills, sharpening as the drift brings them into the band. Red: connectors drawing between them. Yellow: types and values.
 
-Diagrams & abstract
+Diagrams & abstract · shot: `assets/shots/node-graph.tsx` (`NodeGraph`)
 
 **Looks like.** The data model as a graph: entity cards and typed node pills (a small mono-caps type label like
 `TEAM` or `PROJECT` above an outlined pill holding the value) joined by thin connectors with rounded corners. It
@@ -16,54 +16,33 @@ band; nodes fade up as they reach the band, far nodes stay blurred and dim.
 | Parameter | Default | Range and notes |
 |---|---|---|
 | plane | rotateX 35°, rotateY -15°, rotateZ -10° | |
-| drift | lower-left → upper-right, 6-8 s | plus a 5% push |
+| drift | lower-left → upper-right, 6-8 s, linear | plus a 5% push; never eased from rest |
 | nodes visible | 8-15 | dense |
 | far nodes | blur 10 px, opacity 0.3 | |
 | edges | 1 px `rgba(255,255,255,.25)`, rounded elbows | draw on as their nodes appear |
 | colour | monochrome; tiny dots on pills only | |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { NodeGraph, type GNode } from './kit/shots/node-graph';
 
-export type GNode = { id: string; type: string; value: string; x: number; y: number };
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-/** Nodes appear as the drift brings them near the band (their x + y order); edges draw once both ends are up. */
-export const NodeGraph: React.FC<{ nodes: GNode[]; edges: [string, string][]; seconds?: number }> = ({ nodes, edges, seconds = 7 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const t = interpolate(frame, [0, seconds * fps], [0, 1], { ...clamp, easing: Easing.bezier(0.45, 0, 0.2, 1) });
-  const sweep = 400 + t * 1600; // the band's position along x + y on the plane
-  const seen = (n: GNode) => interpolate(sweep - (n.x + n.y), [-200, 0], [0, 1], clamp);
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  return (
-    <AbsoluteFill style={{ background: '#000', perspective: 1400 }}>
-      <div style={{ position: 'absolute', left: '50%', top: '50%', width: 2000, height: 1400, transformOrigin: '0 0', transform: `scale(${1 + 0.05 * t}) rotateX(35deg) rotateY(-15deg) rotateZ(-10deg) translate(${-600 - t * 700}px, ${-900 + t * 300}px)` }}>
-        <svg width={2000} height={1400} style={{ position: 'absolute' }}>
-          {edges.map(([a, b]) => {
-            const na = byId.get(a);
-            const nb = byId.get(b);
-            if (!na || !nb) return null;
-            const p = Math.min(seen(na), seen(nb));
-            const mx = (na.x + nb.x) / 2;
-            return <path key={`${a}-${b}`} d={`M ${na.x} ${na.y} H ${mx - 12} Q ${mx} ${na.y} ${mx} ${na.y + Math.sign(nb.y - na.y) * 12} V ${nb.y} H ${nb.x}`} pathLength={1} fill="none" stroke="rgba(255,255,255,0.25)" strokeDasharray="1 1" strokeDashoffset={1 - p} />;
-          })}
-        </svg>
-        {nodes.map((n) => {
-          const p = seen(n);
-          return (
-            <div key={n.id} style={{ position: 'absolute', left: n.x, top: n.y, translate: '-50% -50%', opacity: 0.3 + 0.7 * p, filter: `blur(${(1 - p) * 10}px)`, fontFamily: "'JetBrains Mono', monospace", textAlign: 'center' }}>
-              <div style={{ fontSize: 14, letterSpacing: '0.15em', color: '#8a8f98', marginBottom: 8 }}>{n.type}</div>
-              <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 24, color: '#f2f2f3', padding: '6px 16px', borderRadius: 999, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.35)', background: '#000' }}>{n.value}</div>
-            </div>
-          );
-        })}
-      </div>
-    </AbsoluteFill>
-  );
-};
+const nodes: GNode[] = [{ id: 'a', type: 'TEAM', value: 'Platform', x: 300, y: 300 }, /* … */];
+<Sequence durationInFrames={6 * fps}>
+  <DepthOfField at={50} band={18}>
+    <NodeGraph nodes={nodes} edges={[['a', 'b'], ['b', 'c']]} />
+  </DepthOfField>
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `nodes` and `edges`, `from`/`to` (the camera at clock 0 and on the last frame, linear), `sweep` (the
+   band's position along x + y at clock 0 and on the last frame; with the defaults a node is mid-fade at the cut),
+   `soft`, `width`/`height` of the plane, `lead`, `seconds`, `clock`; `stroke`, `blur`, `perspective`.
+2. *Slots:* `renderNode(node, seen)` draws each node: pills by default, whole entity cards if you like.
+3. *Motion only:* `view(t, props)` in `node-graph.view.ts` gives the camera and each node's and edge's progress;
+   `seenAt()` is exported.
+4. *Copy and edit:* the drift is linear and unclamped (never eased from rest at frame 0); the headers list the
+   invariants.
+
 
 Layer a [focus band](depth-of-field.md) over it for the lens look; the per-node blur already reads as depth.
 

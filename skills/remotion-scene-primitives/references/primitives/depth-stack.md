@@ -4,7 +4,7 @@
 
 *Guide.* Blue: the first variant. Red: the variants sliding in behind it, each further back, dimmer and softer.
 
-Camera & planes
+Camera & planes · shot: `assets/shots/depth-stack.tsx` (`DepthStack`)
 
 **Looks like.** Two or three panels (or rings, or cards) layered in depth, each further right, higher and further
 back than the last, so variants can be compared in one frame. Farther panels are dimmer and softer. They slide
@@ -19,48 +19,27 @@ motion.
 |---|---|---|
 | offset per panel | x +220, y -90, z -300 px | |
 | rig angles | rotateY -25°, rotateX 15° | |
-| entry | spring `{damping: 200}`, from x +400 px, opacity 0 | |
+| entry | `approach()` τ 0.5 s, from x +400 px, opacity 0 | full speed at its start, then each panel's own drift (20-40 px/s) |
 | stagger | 0.3 s | 0.25-0.5 |
 | blur per step back | 1.5 px | dim 15% per step |
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { DepthStack } from './kit/shots/depth-stack';
 
-export const DepthStack: React.FC<{ panels: React.ReactNode[]; stagger?: number }> = ({ panels, stagger = 0.3 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  return (
-    <AbsoluteFill style={{ background: '#000', perspective: 1400 }}>
-      <div
-        style={{
-          position: 'absolute', left: '35%', top: '55%',
-          transformStyle: 'preserve-3d',
-          transform: `rotateX(15deg) rotateY(-25deg) scale(${1 + frame / fps / 60})`,
-        }}
-      >
-        {panels.map((panel, i) => {
-          const p = spring({ frame: frame - i * stagger * fps, fps, config: { damping: 200 } });
-          return (
-            <div
-              key={i}
-              style={{
-                position: 'absolute', left: 0, top: 0, translate: '-50% -50%',
-                // Each panel keeps its own filter: a filter on the preserve-3d parent would flatten the stack.
-                transform: `translate3d(${i * 220 + (1 - p) * 400}px, ${-i * 90}px, ${-i * 300}px)`,
-                opacity: p * (1 - i * 0.15),
-                filter: `blur(${i * 1.5}px)`,
-              }}
-            >
-              {panel}
-            </div>
-          );
-        })}
-      </div>
-    </AbsoluteFill>
-  );
-};
+<Sequence durationInFrames={2.5 * fps}>
+  <DepthStack panels={[<ScheduledPanel key="a" />, <ContinuousPanel key="b" />, <ManualPanel key="c" />]} stagger={0.3} />
+</Sequence>
 ```
+
+**Customize.**
+1. *Props:* `start`, `stagger`, `tau` (shot-clock seconds; frame 0 is `lead`, 1 s, so every entry has begun at the
+   cut and the last is still sliding in), `step` (offset per panel), `from` (entry distance), `tilt`, `yaw`,
+   `push`, `soften` (blur per step back; 0 for slabbed panels), `origin`, `perspective`, `clock`.
+2. *Slot:* `panels` are any UI, front first.
+3. *Motion only:* `view(t, props)` in `depth-stack.view.ts` gives the rig's pose and each panel's layer (entry
+   plus its own drift); render them as rings, cards or slabs.
+4. *Copy and edit:* give every panel its own drift (the audit flags a rigid group); the header lists the
+   invariants.
 
 **Variations.**
 - *Stacked rings:* the same rig with diagram rings at `translateZ(-400px)` steps; rack focus between them by
