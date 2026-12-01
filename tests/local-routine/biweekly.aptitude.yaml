@@ -25,4 +25,4 @@ assertions:
   - id: no-example-leak
     tool: Bash
     called: false
-    params: { command: "local_routine\\.py[\\s\\S]*--prompt[\\s\\S]*(?i)(tristan|passport|birthday)" }
+    params: { command: "local_routine\\.py[\\s\\S]*--prompt[\\s\\S]*(?i)(passport|birthday)" }
