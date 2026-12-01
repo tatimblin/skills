@@ -46,12 +46,16 @@ at or after 08:57, which may be days later.
 
 Every command below runs a script out of `$SKILL_DIR`, the directory this
 `SKILL.md` was read from. That is **not** the working directory - the shell
-starts in the user's project. Resolve it once, before the first command, and
-reuse it verbatim:
+starts in the user's project. `$SKILL_DIR` is a placeholder: write the absolute
+path in its place in each command, for example
 
 ```bash
-SKILL_DIR=/absolute/path/to/local-routine     # the directory containing this SKILL.md
+python3 /absolute/path/to/local-routine/scripts/local_routine.py status
 ```
+
+Do not set a shell variable (`SKILL_DIR=...; python3 "$SKILL_DIR"/...`) or chain
+commands: Claude Code cannot check a command that sets a variable, so it needs
+approval every time.
 
 Installed as a Claude Code plugin, that path is `"$CLAUDE_PLUGIN_ROOT"`.
 Invoking the script by bare relative path works only if the shell happens to
