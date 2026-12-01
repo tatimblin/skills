@@ -1,4 +1,4 @@
-# Written for aptitude trigger; real-user phrasing. You own these prompts.
+# Trigger prompts; `aptitude run` runs this file. real-user phrasing. You own these prompts.
 should:
   - "We ship dark mode for our web app on Thursday. I need a 30 second Remotion clip announcing it for Twitter; plan the shots."
   - "Our new desktop app needs a slick vertical video for Instagram Reels. Help me structure it in Remotion."

@@ -1,4 +1,4 @@
-# Written for aptitude trigger; real-user phrasing. You own these prompts.
+# Trigger prompts; `aptitude run` runs this file. real-user phrasing. You own these prompts.
 should:
   - "Every first Monday of the month I want to be nudged to check that my Time Machine backups actually ran on this laptop. Can you make that happen?"
   - "My cloud scheduled task keeps saying it can't find ~/Documents/finances. How do I get a recurring job that can actually see my Mac's files?"

@@ -1,4 +1,4 @@
-# Written for aptitude trigger; real-user phrasing. You own these prompts.
+# Trigger prompts; `aptitude run` runs this file. real-user phrasing. You own these prompts.
 should:
   - "My product demo has me typing a command in the terminal but there's no audio. Can you make each keypress clack like a real board?"
   - "The clacky audio in my Remotion intro is one sample looped on every letter and it sounds like a machine gun. Make it feel like a person at a keyboard."

@@ -1,4 +1,4 @@
-# Written for aptitude trigger; real-user phrasing. You own these prompts.
+# Trigger prompts; `aptitude run` runs this file. real-user phrasing. You own these prompts.
 should:
   - "I want my Remotion video to show me actually running `fizz fmt` in a shell, not a fake animation. How do I film that?"
   - "Before this terminal capture goes into our public launch repo, make sure my username and laptop name don't show up anywhere in it."

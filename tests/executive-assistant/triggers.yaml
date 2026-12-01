@@ -1,4 +1,4 @@
-# Written for aptitude trigger; real-user phrasing. You own these prompts.
+# Trigger prompts; `aptitude run` runs this file. real-user phrasing. You own these prompts.
 should:
   - "Anything I should know about before my day gets going?"
   - "What's on my plate today? Check the assistant notes first."

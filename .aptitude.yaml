@@ -5,7 +5,7 @@ test_pattern: "*.aptitude.yaml"
 exclude: [node_modules, .git]
 defaults:
   agent_args: ["--setting-sources", "project"]   # keep user-level skills/plugins out
-extends: [aptitude:facts, aptitude:suggested]
+extends: [aptitude:facts]   # opinions are your own rules, below
 rules:
   description-leads-with-when:
     in: [skill]

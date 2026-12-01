@@ -1,4 +1,4 @@
-# Written for aptitude trigger; real-user phrasing. You own these prompts.
+# Trigger prompts; `aptitude run` runs this file. real-user phrasing. You own these prompts.
 should:
   - "My living room Sonos keeps dropping off the app since we put in the new eero mesh. Any idea why?"
   - "Music cuts out every few minutes on the kitchen Sonos. We've got eero Pro 6s around the house."
