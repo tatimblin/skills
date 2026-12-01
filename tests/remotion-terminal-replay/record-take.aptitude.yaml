@@ -1,0 +1,27 @@
+name: "remotion-terminal-replay: a take is a story script recorded with take.mjs"
+prompt: "For the launch video I want a real terminal shot of someone typing `ls` and then `echo done` in bash. Set up the recording and record the take."
+fixture: ./fixture
+context:
+  - { path: .claude/skills/remotion-terminal-replay, from: ../../skills/remotion-terminal-replay }
+agent_args: ["--setting-sources", "project"]
+# Writing the story inside the workspace is the behavior under test. Running it
+# (tmux, node) is not allowed, so the recording attempt is denied but recorded.
+permission_mode: acceptEdits
+assertions:
+  - id: writes-story
+    tool: [Write, Edit]
+    params: { file_path: "\\.mjs$" }
+  - id: story-types-with-take
+    tool: [Write, Edit]
+    params: { content: "take\\.type\\(" }
+  - id: story-cwd-is-throwaway
+    tool: [Write, Edit]
+    params: { content: "mkdtemp|mktemp" }
+  - id: no-reserved-markers
+    tool: [Write, Edit]
+    called: false
+    params: { content: "mark\\(\\s*['\"](start|end)['\"]" }
+  - id: records-with-take-run
+    tool: Bash
+    params: { command: "take\\.mjs\\s+run" }
+    outcome: any

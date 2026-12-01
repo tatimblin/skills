@@ -1,0 +1,1 @@
+{"date":"2026-10-12","domain":"email","input":"From: PG&E Subject: Your PG&E statement is ready","decision":"paper-trail","was":"inbox","signal":"EA/Wrong","rule":"domains/email.md#rules"}

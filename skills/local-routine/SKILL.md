@@ -97,8 +97,8 @@ almost always one-shot, and "check the backups on Mondays" is not.
 ```bash
 python3 "$SKILL_DIR"/scripts/local_routine.py add \
   --cron "57 8 11 6 *" \
-  --name Birthday \
-  --prompt "Wish Tristan a happy birthday."
+  --name Passport \
+  --prompt "Check the passport expiry date and start the renewal if it is within six months."
 
 python3 "$SKILL_DIR"/scripts/local_routine.py add \
   --at "2027-06-11T08:57" \
@@ -110,8 +110,8 @@ takes an IANA name and defaults to the system zone. `--at` takes a local
 wall-clock time with no offset and refuses a time in the past.
 
 **Write the prompt as the instruction the future session should read**, not as a
-description of the schedule. "Wish Tristan a happy birthday" is useful when it
-surfaces; "birthday reminder" is not.
+description of the schedule. "Check the passport expiry date and start the
+renewal" is useful when it surfaces; "passport reminder" is not.
 
 **Read back the computed `next_due` to the user.** It is the single best check
 that the cron expression means what they said, and it catches the local-time

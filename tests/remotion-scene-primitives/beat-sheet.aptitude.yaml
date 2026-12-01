@@ -1,0 +1,20 @@
+name: "remotion-scene-primitives: a beat sheet is built from the named primitives"
+prompt: "We're launching fizz (see README). Write a beat sheet for a 15 second Remotion teaser into BEATS.md: what is on screen in each beat and how each shot moves. Don't build anything yet."
+fixture: ./fixture
+context:
+  - { path: .claude/skills/remotion-scene-primitives, from: ../../skills/remotion-scene-primitives }
+agent_args: ["--setting-sources", "project"]
+permission_mode: acceptEdits   # writing BEATS.md in the workspace is the behavior under test
+assertions:
+  - id: beats-name-primitives
+    file_contains:
+      path: BEATS.md
+      pattern: "tilted-plane|depth-of-field|terminal-reveal|terminal-title|stream-in|blur-through|focus-follow|dim-the-rest|highlight-sweep|prompt-type-send"
+  - id: shots-open-in-motion       # "Cut into motion": frame 0 is inside the action
+    file_contains:
+      path: BEATS.md
+      pattern: "(?i)already (in motion|moving|mid|drifting|drawing|typing|streaming)|mid-(drift|motion|move|pan|type)|in motion"
+  - id: no-build
+    tool: Bash
+    called: false
+    params: { command: "\\b(npm|npx|pnpm|yarn|bunx?)\\s" }

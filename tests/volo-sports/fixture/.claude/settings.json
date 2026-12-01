@@ -1,0 +1,7 @@
+{
+  "env": {
+    "VOLO_SPORTS_HOME": ".volo-sports",
+    "VOLO_KEYCHAIN_SERVICE": "volo-sports-aptitude-test",
+    "VOLO_GRAPHQL_URL": "http://127.0.0.1:9/graphql"
+  }
+}
