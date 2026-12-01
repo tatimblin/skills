@@ -171,7 +171,8 @@ over a stable, introspectable GraphQL surface.
 | Access token + claims | `~/.config/volo-sports/session.json` | `0600` |
 | Schema cache | `~/.config/volo-sports/schema-cache.json` | `0600` |
 
-Override the directory with `VOLO_SPORTS_HOME`. For CI or cron, `VOLO_REFRESH_TOKEN` and
+Override the directory with `VOLO_SPORTS_HOME`, and the Keychain service with
+`VOLO_KEYCHAIN_SERVICE` (the Keychain is read first, so isolating a test needs both). For CI or cron, `VOLO_REFRESH_TOKEN` and
 `VOLO_TOKEN` bypass storage entirely.
 
 Off macOS the file fallback prints a warning, because a plaintext refresh token is a

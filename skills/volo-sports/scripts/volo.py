@@ -52,7 +52,9 @@ CREDS = HOME / "credentials.json"
 SCHEMA_CACHE = HOME / "schema-cache.json"
 SCHEMA_TTL = 24 * 3600
 
-KEYCHAIN_SERVICE = "volo-sports"
+# Override the Keychain service to isolate a test or second account from the
+# stored credential (VOLO_SPORTS_HOME alone does not: the Keychain is checked first).
+KEYCHAIN_SERVICE = os.environ.get("VOLO_KEYCHAIN_SERVICE", "volo-sports")
 KEYCHAIN_ACCOUNT = "refresh-token"
 
 # Refresh this many seconds before the JWT actually expires.
