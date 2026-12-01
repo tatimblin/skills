@@ -66,19 +66,20 @@ entry does not by itself mean "fine, plugin rail" - it looks identical to "not
 installed at all".** Treat it as unconfirmed, not as reassurance, and check
 positively rather than by absence.
 
-```bash
-claude plugin details local-routine 2>&1
-```
-
-If that reports the plugin installed, the hook is live via the plugin rail -
-confirmed, move on. If it reports the plugin not found, check the other rail:
+Run this on its own - chained with other commands (`;`, `|`, `&&`) it needs
+approval, and a `grep` of `~/.claude/settings.json` is blocked outright because
+it is outside the project:
 
 ```bash
-grep -A5 '"SessionStart"' ~/.claude/settings.json 2>/dev/null | grep -q local_routine \
-  && echo "registered manually" || echo "NOT REGISTERED on either rail"
+python3 "$SKILL_DIR"/scripts/local_routine.py status
 ```
 
-If **neither** check finds it, tell the user plainly before registering
+It checks both rails - the plugin's own `SessionStart` hook (via `claude plugin
+details`) and a manual entry in `~/.claude/settings.json` - and ends with one
+verdict: `hook: REGISTERED`, `hook: NOT REGISTERED on either rail`, or
+`hook: UNCONFIRMED` (treat that as not registered).
+
+If the verdict is not `REGISTERED`, tell the user plainly before registering
 anything: *"I cannot confirm the hook that fires these is installed, so nothing
 will surface until it is"* - then read `references/hooks.md` and add the manual
 entry. **Do not report a routine as armed on the strength of `add` succeeding

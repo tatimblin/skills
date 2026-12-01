@@ -11,6 +11,7 @@ Cron is interpreted in local wall-clock time, not UTC.
   local_routine.py remove a1b2c3
   local_routine.py check                # hook entrypoint; silent unless due
   local_routine.py log
+  local_routine.py status               # is the SessionStart hook registered?
 
 JSON goes to stdout for `list` and `log`; `check` prints plain text or nothing
 at all. Diagnostics always go to stderr. Every path exits 0 for `check`.
@@ -21,7 +22,9 @@ import datetime as dt
 import json
 import os
 import pathlib
+import re
 import secrets
+import subprocess
 import sys
 import uuid
 import zoneinfo
@@ -563,6 +566,58 @@ def cmd_check(a):
         sys.stdout.write(text + "\n")
 
 
+# --------------------------------------------------------------- status
+
+
+def _plugin_rail():
+    """(registered, why): the plugin's own SessionStart hook, per `claude plugin details`."""
+    try:
+        out = subprocess.run(
+            ["claude", "plugin", "details", "local-routine"],
+            capture_output=True, text=True, timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, "could not run `claude plugin details`: %s" % e
+    text = (out.stdout or "") + (out.stderr or "")
+    first = next((l.strip() for l in text.splitlines() if l.strip()), "no output")
+    if out.returncode != 0:
+        return False, first
+    m = re.search(r"Hooks \((\d+)\)\s+(.*)", text)
+    if m and int(m.group(1)) > 0 and "SessionStart" in m.group(2):
+        return True, "%s, SessionStart hook" % first
+    return False, "%s, but it has no SessionStart hook" % first
+
+
+def _manual_rail():
+    """(registered, why): a SessionStart entry running local_routine in ~/.claude/settings.json."""
+    path = pathlib.Path.home() / ".claude" / "settings.json"
+    try:
+        data = json.loads(path.read_text())
+    except FileNotFoundError:
+        return False, "no ~/.claude/settings.json"
+    except Exception as e:
+        return None, "could not read ~/.claude/settings.json: %r" % e
+    blocks = ((data.get("hooks") or {}).get("SessionStart") or []) if isinstance(data, dict) else []
+    for block in blocks:
+        for h in (block or {}).get("hooks") or []:
+            if "local_routine" in str((h or {}).get("command", "")):
+                return True, "SessionStart entry in ~/.claude/settings.json"
+    return False, "no local_routine SessionStart entry in ~/.claude/settings.json"
+
+
+def cmd_status(a):
+    rails = [("plugin rail", _plugin_rail()), ("manual rail", _manual_rail())]
+    for name, (ok, why) in rails:
+        word = {True: "yes", False: "no", None: "unknown"}[ok]
+        print("%s: %s - %s" % (name, word, why))
+    if any(ok for _, (ok, _) in rails):
+        print("hook: REGISTERED")
+    elif any(ok is None for _, (ok, _) in rails):
+        print("hook: UNCONFIRMED - a check could not run; treat as not registered")
+    else:
+        print("hook: NOT REGISTERED on either rail")
+
+
 # --------------------------------------------------------------- entrypoint
 
 
@@ -599,6 +654,9 @@ def main():
 
     s = sub.add_parser("check", help="hook entrypoint; prints only when due")
     s.set_defaults(f=cmd_check)
+
+    s = sub.add_parser("status", help="is the SessionStart hook registered? (both rails)")
+    s.set_defaults(f=cmd_status)
 
     s = sub.add_parser("log", help="routines that have fired")
     s.add_argument("--limit", type=int, default=20)
