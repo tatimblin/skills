@@ -16,12 +16,16 @@ optional.
 
 ## Paths
 
-Resolve the skill's directory once: the directory this SKILL.md was loaded from (in a Claude Code plugin,
-`${CLAUDE_PLUGIN_ROOT}`).
+`$SKILL_DIR` below is the skill's directory: the directory this SKILL.md was loaded from (in a Claude Code
+plugin, `${CLAUDE_PLUGIN_ROOT}`). It is a placeholder: write the absolute path in its place in each command, for
+example
 
 ```bash
-SKILL_DIR=/absolute/path/to/remotion-terminal-replay   # the directory containing this SKILL.md
+node /absolute/path/to/remotion-terminal-replay/scripts/scrub.mjs out/takes/hello
 ```
+
+Do not set a shell variable (`SKILL_DIR=...; node "$SKILL_DIR"/...`) or chain commands: Claude Code cannot check a
+command that sets a variable, so it needs approval every time.
 
 | Piece | What it is |
 |---|---|
@@ -96,13 +100,15 @@ anywhere and works wherever the skill is installed.
    `out/takes/hello/scrub.json`, then:
    ```bash
    node "$SKILL_DIR"/scripts/scrub.mjs out/takes/hello          # -> capture.jsonl.gz; exits 1 on any audit hit
-   mkdir -p public/takes/hello && cp out/takes/hello/capture.jsonl.gz public/takes/hello/
+   mkdir -p public/takes/hello
+   cp out/takes/hello/capture.jsonl.gz public/takes/hello/
    ```
    Ship only `capture.jsonl.gz`. Never commit the raw `capture.jsonl` or `run.json`.
 
 5. **Install the replay pieces** into the Remotion project:
    ```bash
-   mkdir -p src/replay && cp -R "$SKILL_DIR"/assets/. src/replay/
+   mkdir -p src/replay
+   cp -R "$SKILL_DIR"/assets/. src/replay/
    ```
 
 6. **Edit and compose.** Write the edit against the take's markers and on-screen text, then draw the frame at each
