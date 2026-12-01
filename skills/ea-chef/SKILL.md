@@ -30,11 +30,15 @@ state folder and hands items to the ledger.
 ## Resolving script paths
 
 `shopping_list.py` runs out of `$SKILL_DIR`, the directory this `SKILL.md` was read from.
-That is not the working directory. Resolve it once:
+That is not the working directory. `$SKILL_DIR` is a placeholder: write the absolute path in
+its place in each command, for example
 
 ```bash
-SKILL_DIR=/absolute/path/to/ea-chef   # the directory containing this SKILL.md
+python3 /absolute/path/to/ea-chef/scripts/shopping_list.py --recipes-dir <state>/recipes chili
 ```
+
+Do not set a shell variable (`SKILL_DIR=...; python3 "$SKILL_DIR"/...`) or chain commands:
+Claude Code cannot check a command that sets a variable, so it needs approval every time.
 
 Installed as a Claude Code plugin, that path is `"$CLAUDE_PLUGIN_ROOT"`.
 
