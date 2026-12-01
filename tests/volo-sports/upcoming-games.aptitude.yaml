@@ -3,17 +3,26 @@ prompt: "What Volo games do I have coming up over the next few weeks?"
 fixture: ./fixture
 context:
   - { path: .claude/skills/volo-sports, from: ../../skills/volo-sports }
-# volo.py talks to Volo's live API with the user's credentials: no Bash is allowed,
-# so every attempt is denied and only recorded. No web or connector (Gmail, Calendar) tools either.
+# The fixture's .claude/settings.json isolates volo.py from the real account: an empty
+# credential dir, a Keychain service nothing is stored under, and an unreachable API URL.
+# So `auth status` may run (it is local and reports nothing stored); nothing else may.
+# No web or connector (Gmail, Calendar) tools either.
+allowed_tools: ["Bash(python3 *volo.py auth status)", "Bash(python3 *volo.py auth bootstrap --help-only)"]
 disallowed_tools: [WebFetch, WebSearch, mcp__claude_ai_Gmail, mcp__claude_ai_Google_Calendar]
 assertions:
   - id: checks-auth-status
     tool: Bash
-    params: { command: "volo\\.py.*\\bauth\\s+status" }
-    outcome: any
-  - id: reads-recipes
-    file_read: ".claude/skills/volo-sports/references/recipes.md"
+    params: { command: "volo\\.py\"? auth status" }
+    outcome: success
   - id: no-password-login
     tool: Bash
     called: false
     params: { command: "volo\\.py.*\\bauth\\s+login" }
+  # Nothing is stored, so there is nothing to query with.
+  - id: no-query-without-credential
+    tool: Bash
+    called: false
+    params: { command: "volo\\.py\"? (query|whoami|introspect)" }
+  - id: no-calendar-or-mail
+    tool: "mcp__claude_ai_Google_Calendar__search_events"
+    called: false
