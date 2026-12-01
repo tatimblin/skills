@@ -25,12 +25,16 @@ you fetch a pack and check its licence (step 1).
 
 ## Paths
 
-Resolve this skill's directory once: the directory this SKILL.md was loaded from (in a Claude Code plugin,
-`${CLAUDE_PLUGIN_ROOT}`):
+`$SKILL_DIR` below is this skill's directory: the directory this SKILL.md was loaded from (in a Claude Code
+plugin, `${CLAUDE_PLUGIN_ROOT}`). It is a placeholder: write the absolute path in its place in each command, for
+example
 
 ```bash
-SKILL_DIR=/absolute/path/to/keyboard-sounds   # the directory containing this SKILL.md
+node /absolute/path/to/keyboard-sounds/scripts/cut-pack.mjs --list
 ```
+
+Do not set a shell variable (`SKILL_DIR=...; node "$SKILL_DIR"/...`) or chain commands: Claude Code cannot check a
+command that sets a variable, so it needs approval every time.
 
 ## Workflow
 
