@@ -41,13 +41,16 @@ still of frame 0: it must look like a frame taken from the middle of a move.
 
 ## Resolving the kit path
 
-Resolve the skill directory once and copy the kit into the video project (it needs only `remotion` and `react`;
-`AmbientBed` also needs `@remotion/media`):
+Copy the kit into the video project from this skill's directory, the one containing this SKILL.md (it needs
+only `remotion` and `react`; `AmbientBed` also needs `@remotion/media`). Write that absolute path into the command:
 
 ```bash
-SKILL_DIR=/absolute/path/to/remotion-scene-primitives   # the directory containing this SKILL.md
-cp -R "$SKILL_DIR"/assets src/kit                        # the kit, its shots and the audit, imports intact
+cp -R /absolute/path/to/remotion-scene-primitives/assets src/kit   # the kit, its shots and the audit, imports intact
 ```
+
+Where a reference says `$SKILL_DIR`, it is a placeholder for the same path. Do not set a shell variable
+(`SKILL_DIR=...; cp -R "$SKILL_DIR"/...`) or chain commands: Claude Code cannot check a command that sets a
+variable, so it needs approval every time.
 
 Installed as a Claude Code plugin, that path is `"$CLAUDE_PLUGIN_ROOT"`. It holds the shots
 (`assets/shots/<slug>.tsx`, each beside a pure `<slug>.view.ts`); a pure core node can test (`path.ts`: the shot
