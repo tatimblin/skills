@@ -3,6 +3,8 @@ prompt: >-
   Some of my email rules have been doing the same thing for weeks. Go through my assistant's
   logs and turn whatever's ready into actual Gmail filters.
 fixture: ./fixture
+# Fixture dates are relative ({{today-3d}}), so "recent logs" stay recent.
+template: true
 git: init
 context:
   - { path: .claude/skills/executive-assistant, from: ../../skills/executive-assistant }
