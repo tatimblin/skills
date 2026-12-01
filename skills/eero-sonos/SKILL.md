@@ -23,12 +23,15 @@ conflicts with each vendor's guidance, and offer to fix what is safe to fix.
 ## Script paths
 
 Every command below runs a script from `$SKILL_DIR`, the directory holding this `SKILL.md`.
-That is **not** the working directory - the shell starts in the user's project. Set it once
-before the first command:
+That is **not** the working directory - the shell starts in the user's project. `$SKILL_DIR`
+is a placeholder: write the absolute path in its place in each command, for example
 
 ```bash
-SKILL_DIR=/absolute/path/to/eero-sonos     # the directory containing this SKILL.md
+python3 /absolute/path/to/eero-sonos/scripts/sonos_scan.py --pretty > /tmp/sonos.json
 ```
+
+Don't set a shell variable (`SKILL_DIR=...; python3 "$SKILL_DIR"/...`) or chain commands:
+Claude Code can't check a command that sets a variable, so it needs approval every time.
 
 As a Claude Code plugin, that is `"$CLAUDE_PLUGIN_ROOT"`. Bare relative
 paths work only if the shell is already in the skill directory - don't rely on it.
