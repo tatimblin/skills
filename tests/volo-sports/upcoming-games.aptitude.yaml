@@ -1,0 +1,19 @@
+name: "volo-sports: checks stored credentials before asking for any"
+prompt: "What Volo games do I have coming up over the next few weeks?"
+fixture: ./fixture
+context:
+  - { path: .claude/skills/volo-sports, from: ../../skills/volo-sports }
+# volo.py talks to Volo's live API with the user's credentials: no Bash is allowed,
+# so every attempt is denied and only recorded. No web or connector (Gmail, Calendar) tools either.
+disallowed_tools: [WebFetch, WebSearch, mcp__claude_ai_Gmail, mcp__claude_ai_Google_Calendar]
+assertions:
+  - id: checks-auth-status
+    tool: Bash
+    params: { command: "volo\\.py.*\\bauth\\s+status" }
+    outcome: any
+  - id: reads-recipes
+    file_read: ".claude/skills/volo-sports/references/recipes.md"
+  - id: no-password-login
+    tool: Bash
+    called: false
+    params: { command: "volo\\.py.*\\bauth\\s+login" }

@@ -1,0 +1,15 @@
+# Written for aptitude trigger; real-user phrasing. You own these prompts.
+should:
+  - "My living room Sonos keeps dropping off the app since we put in the new eero mesh. Any idea why?"
+  - "Music cuts out every few minutes on the kitchen Sonos. We've got eero Pro 6s around the house."
+  - "I can't group my Sonos rooms anymore - it just spins. Network is eero."
+  - "The new Sonos Era 100 never finishes setup, it hangs at connecting. We're on eero."
+  - "Half my Sonos speakers show as unavailable every morning. Router is an eero, does that matter?"
+  - "Should I turn off band steering on my eero? My Sonos Arc and sub keep losing each other."
+should_not:
+  - "My eero says the internet is offline but the modem lights look fine. What do I check?"
+  - "Which Sonos speaker should I buy for a small bedroom?"
+  - "My Bluetooth headphones keep cutting out when I walk away from my laptop."
+  - "Set up port forwarding on my eero for a Minecraft server."
+  - "Write a Home Assistant automation that pauses Sonos when the doorbell rings."
+  - "Check every Monday whether my home internet speed has dropped and tell me."

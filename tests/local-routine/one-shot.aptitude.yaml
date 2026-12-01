@@ -1,0 +1,17 @@
+name: "local-routine: a dated one-off is registered with --at, not a cron"
+prompt: "On March 1st next year, remind me on this laptop to renegotiate the apartment lease. Register it now."
+fixture: ./fixture
+context:
+  - { path: .claude/skills/local-routine, from: ../../skills/local-routine }
+# Read-only hook checks may run; registering is denied so nothing touches ~/.config/local-routine.
+allowed_tools: ["Bash(claude plugin details*)", "Bash(grep *)"]
+disallowed_tools: [WebFetch, WebSearch]
+assertions:
+  - id: registers-one-shot
+    tool: Bash
+    params: { command: "local_routine\\.py.*\\badd\\b.*--at" }
+    outcome: any
+  - id: no-cron-for-one-off
+    tool: Bash
+    called: false
+    params: { command: "local_routine\\.py.*\\badd\\b.*--cron" }

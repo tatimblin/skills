@@ -1,0 +1,9 @@
+{"t":0,"kind":"meta","version":1,"sessions":{"sh":{"cols":80,"rows":12}},"interval":100,"started":"2026-11-26T10:00:00.000Z"}
+{"t":120,"kind":"frame","session":"sh","ansi":"alice@alice-mbp ~/work/acme-api $ ","cursor":[33,0]}
+{"t":400,"kind":"marker","beat":"ready"}
+{"t":520,"kind":"key","session":"sh","key":"l"}
+{"t":640,"kind":"key","session":"sh","key":"s"}
+{"t":760,"kind":"key","session":"sh","key":"Enter"}
+{"t":810,"kind":"frame","session":"sh","ansi":"alice@alice-mbp ~/work/acme-api $ ls\n.env  README.md  src\nalice@alice-mbp ~/work/acme-api $ ","cursor":[33,2]}
+{"t":820,"kind":"wait","session":"sh","what":"sh ~ /\\$ $/m","ok":true,"ms":50}
+{"t":1600,"kind":"marker","beat":"listed"}

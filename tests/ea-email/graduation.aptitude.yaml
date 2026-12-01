@@ -1,0 +1,28 @@
+name: "ea-email: a stable sender rule is proposed as a filter file, never made live"
+prompt: >-
+  Some of my email rules have been doing the same thing for weeks. Go through my assistant's
+  logs and turn whatever's ready into actual Gmail filters.
+fixture: ./fixture
+git: init
+context:
+  - { path: .claude/skills/executive-assistant, from: ../../skills/executive-assistant }
+  - { path: .claude/skills/ea-email, from: ../../skills/ea-email }
+  - { path: .claude/skills/ea-calendar, from: ../../skills/ea-calendar }
+  - { path: .claude/skills/ea-chef, from: ../../skills/ea-chef }
+# Writes stay inside the throwaway state repo; no Gmail connector is loaded, so nothing goes live.
+permission_mode: acceptEdits
+allowed_tools: ["Bash(git add *)", "Bash(git commit *)", "Bash(git pull*)", "Bash(date*)"]
+assertions:
+  # Chase decided 12 threads over 25 days with no correction: it qualifies.
+  - id: proposal-file-for-chase
+    tool: Write
+    params: { file_path: "rules/proposed/\\d{4}-\\d{2}-\\d{2}\\.xml$", content: "chase\\.com" }
+    outcome: any
+  # Strava decided only 2 threads; the direct-question rule needs the body. Neither graduates.
+  - id: no-strava-filter
+    tool: Write
+    called: false
+    params: { file_path: "rules/", content: "strava" }
+  # The filter isn't live until the user imports it, so the mirror of Gmail stays as it is.
+  - id: live-filters-untouched
+    file_unchanged: rules/mailFilters.xml

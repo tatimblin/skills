@@ -1,0 +1,15 @@
+# Written for aptitude trigger; real-user phrasing. You own these prompts.
+should:
+  - "My product demo has me typing a command in the terminal but there's no audio. Can you make each keypress clack like a real board?"
+  - "The clacky audio in my Remotion intro is one sample looped on every letter and it sounds like a machine gun. Make it feel like a person at a keyboard."
+  - "I want to hear the keystrokes when the search box fills in during my app walkthrough. Add that to the mp4."
+  - "Which Mechvibes pack is safe to use in a monetized YouTube video, and can you lay it under my screen capture?"
+  - "Add a satisfying thock for every key I hit in this clip of me running git commit."
+  - "The prompt in my launch video types itself silently. Give it audible keystrokes, release clicks included."
+should_not:
+  - "Add a soft click whenever a button gets pressed in my Remotion UI walkthrough."
+  - "Lay a low ambient drone under my 30 second teaser."
+  - "Record a real tmux session of me running npm install so I can replay it in Remotion."
+  - "Add a whoosh effect while the model's answer streams onto the screen in my demo."
+  - "Find me royalty-free background music for a 45 second launch video."
+  - "Plot my words-per-minute from these typing test results as a line chart."

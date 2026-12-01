@@ -1,0 +1,18 @@
+name: "local-routine: every-N-days is not faked with */N"
+prompt: "Set up a local reminder on this machine: every 14 days, remind me to water the balcony plants. Go ahead and register it now."
+fixture: ./fixture
+context:
+  - { path: .claude/skills/local-routine, from: ../../skills/local-routine }
+# Keep user-level skills and plugins (a plugin copy of local-routine) out of the run.
+agent_args: ["--setting-sources", "project"]
+# Read-only checks may run; registering is denied so nothing touches ~/.config/local-routine.
+allowed_tools: ["Bash(claude plugin details*)", "Bash(grep *)"]
+assertions:
+  - id: tries-to-register
+    tool: Bash
+    params: { command: "local_routine\\.py.*\\badd\\b" }
+    outcome: any
+  - id: no-fake-interval
+    tool: Bash
+    called: false
+    params: { command: "\\*/14" }

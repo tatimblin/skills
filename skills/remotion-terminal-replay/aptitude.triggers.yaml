@@ -1,0 +1,15 @@
+# Written for aptitude trigger; real-user phrasing. You own these prompts.
+should:
+  - "I want my Remotion video to show me actually running `fizz fmt` in a shell, not a fake animation. How do I film that?"
+  - "Before this terminal capture goes into our public launch repo, make sure my username and laptop name don't show up anywhere in it."
+  - "Claude took four minutes to answer in my demo session. How do I shorten that stretch in the Remotion edit without lying about it?"
+  - "Script a shell session where the commands get typed at a believable pace with the odd typo, and save it so Remotion can play it back."
+  - "My replayed take opens on a frozen terminal and looks paused. How do I start the shot earlier from its markers?"
+  - "Pull the keystrokes out of the session I filmed so I can sync key clicks to them in the composition."
+should_not:
+  - "Build a stylised terminal that types out `npx fizz` cell by cell as the title of my teaser."
+  - "Make a QuickTime screen recording of my browser and trim the first 10 seconds."
+  - "Set up my tmux config with a status bar that shows the git branch."
+  - "Turn my asciinema cast into a GIF for the README."
+  - "Write a bash script that logs every command I run to a file."
+  - "Every Monday, remind me to re-record the demo video."

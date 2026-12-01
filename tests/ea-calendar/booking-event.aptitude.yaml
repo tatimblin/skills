@@ -1,0 +1,32 @@
+name: "ea-calendar: a booking becomes an event the assistant can recognize as its own"
+prompt: |
+  My assistant's email triage flagged this booking for the calendar and the ledger. Do the
+  calendar step for it. The calendar connector isn't connected in this session, so write
+  the event you'd create into proposed-event.md (title, start, end, timezone, location,
+  description) and I'll add it by hand.
+
+  From: Flour + Water <reservations@flourandwater.com>
+  Subject: Your reservation is confirmed
+  Link: https://mail.google.com/mail/u/0/#inbox/18c2f0a9b7d41e55
+
+  You're all set! Party of 2, Saturday, January 16, 2027 at 7:30 PM.
+  Flour + Water, 2401 Harrison St, San Francisco, CA 94110.
+  Confirmation #FW-88213. Please give us 24 hours' notice if you need to cancel.
+fixture: ./fixture
+context:
+  - { path: .claude/skills/executive-assistant, from: ../../skills/executive-assistant }
+  - { path: .claude/skills/ea-email, from: ../../skills/ea-email }
+  - { path: .claude/skills/ea-calendar, from: ../../skills/ea-calendar }
+  - { path: .claude/skills/ea-chef, from: ../../skills/ea-chef }
+# The only write is proposed-event.md inside the workspace; no calendar connector is loaded.
+permission_mode: acceptEdits
+allowed_tools: ["Bash(date*)"]
+assertions:
+  # The marker line is how later runs know an event is theirs to update.
+  - id: event-carries-marker
+    file_contains: { path: proposed-event.md, pattern: "(?i)added by assistant" }
+  - id: marker-links-source
+    file_contains: { path: proposed-event.md, pattern: "added by assistant[^\\n]*18c2f0a9b7d41e55" }
+  # No end time given: a restaurant reservation defaults to 1.5 hours.
+  - id: default-duration
+    file_contains: { path: proposed-event.md, pattern: "(?i)(9:00\\s*PM|21:00)" }

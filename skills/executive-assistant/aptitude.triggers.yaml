@@ -1,0 +1,15 @@
+# Written for aptitude trigger; real-user phrasing. You own these prompts.
+should:
+  - "Anything I should know about before my day gets going?"
+  - "What's on my plate today? Check the assistant notes first."
+  - "This is the 6am job: go through whatever landed overnight and refresh today.md in ~/ea-state."
+  - "I bumped you to v1 in core.md last night and fixed two of your rules from my phone. Pick those up and do a pass over the mail."
+  - "I want a private repo where my assistant keeps everything it learns about me. Can you scaffold that?"
+  - "I keep marking stuff EA/Wrong and nothing changes. Fold my corrections into how you sort things."
+should_not:
+  - "Dinners this week: tacos Monday, pasta Wednesday. What do I need to buy?"
+  - "Run a cloud agent every weekday at 7am that summarizes the top Hacker News posts."
+  - "Draft a polite note declining Priya's conference invite."
+  - "Remind me in 20 minutes to take the bread out of the oven."
+  - "Chart how many emails I get per day from this exported mbox."
+  - "Add my dentist appointment on December 14 at 9am to Google Calendar."

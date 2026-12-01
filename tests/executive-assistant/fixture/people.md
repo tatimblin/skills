@@ -1,0 +1,3 @@
+# People
+
+- Sam (partner)

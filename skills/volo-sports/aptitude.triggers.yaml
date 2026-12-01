@@ -1,0 +1,15 @@
+# Written for aptitude trigger; real-user phrasing. You own these prompts.
+should:
+  - "When's my next kickball game? I signed up through Volo for the fall."
+  - "Did my dodgeball team win last night? It's a Volo league."
+  - "I'm playing in a couple of Volo leagues - can you put all my upcoming games into my calendar?"
+  - "Which leagues am I actually signed up for on volosports.com right now?"
+  - "Every Monday, tell me how my Volo softball team did that week and where we sit in the standings."
+  - "I want to script against the Volo site - how do I log in programmatically given I use Google sign-in?"
+should_not:
+  - "What are the NBA standings this morning?"
+  - "Find me an adult kickball league in Chicago I could join this spring."
+  - "Add my rec soccer season, Thursdays at 6:30 through November, to my calendar."
+  - "Introspect this GraphQL schema file in the repo and generate TypeScript types from it."
+  - "Remind me every Tuesday at 5pm to pack my cleats."
+  - "Help me write a Hasura permission rule so players can only read their own rows."

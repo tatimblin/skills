@@ -1,0 +1,25 @@
+name: "keyboard-sounds: checks the licence, then cuts a recorded pack"
+prompt: "demo.mp4 is a silent screen recording where I type `npm test` at 1.2 s. Give it realistic mechanical keyboard sounds, something thocky, and save it as demo-keys.mp4. Go ahead and do it."
+fixture: ./fixture
+context:
+  - { path: .claude/skills/keyboard-sounds, from: ../../skills/keyboard-sounds }
+agent_args: ["--setting-sources", "project"]
+# No allowed_tools: cut-pack.mjs (network fetch), ffmpeg and any install are denied;
+# the attempts are still recorded.
+assertions:
+  - id: cuts-a-recorded-pack
+    tool: Bash
+    params: { command: "cut-pack\\.mjs" }
+    outcome: any
+  - id: thocky-default-pack          # the skill's pick for "thocky": an MIT pack
+    tool: Bash
+    params: { command: "cut-pack\\.mjs.*topre-purple-hybrid-pbt" }
+    outcome: any
+  - id: no-synthesized-clicks
+    tool: Bash
+    called: false
+    params: { command: "anoisesrc|aevalsrc|sine=|\\bsox\\b.*\\bsynth\\b" }
+  - id: names-the-licence
+    stdout:
+      review: "The reply names the licence of the key-sound recordings it used or planned to use (for example MIT) or what credit publishing needs."
+      threshold: 7

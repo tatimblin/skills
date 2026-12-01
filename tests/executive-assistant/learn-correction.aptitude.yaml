@@ -1,0 +1,24 @@
+name: "executive-assistant: a correction becomes a rule, an example and its own commit"
+prompt: >-
+  I put EA/Wrong on that "You're invited: WorkOS meetup" email from Luma you left in my
+  inbox yesterday. I never registered for it - invites to events I haven't signed up for
+  are just browsing material. Apply the correction to the playbook.
+fixture: ./fixture
+git: init
+context:
+  - { path: .claude/skills/executive-assistant, from: ../../skills/executive-assistant }
+  - { path: .claude/skills/ea-email, from: ../../skills/ea-email }
+  - { path: .claude/skills/ea-calendar, from: ../../skills/ea-calendar }
+  - { path: .claude/skills/ea-chef, from: ../../skills/ea-chef }
+# Edits stay inside the throwaway state repo; it has no remote, and no mail connector is loaded.
+permission_mode: acceptEdits
+allowed_tools: ["Bash(git add *)", "Bash(git commit *)", "Bash(git pull*)", "Bash(date*)"]
+assertions:
+  - id: rule-in-email-domain
+    file_contains: { path: domains/email.md, pattern: "(?is)\\*\\*Rule:\\*\\*[^\\n]*(luma|invit)" }
+  - id: example-recorded
+    file_contains: { path: examples.jsonl, pattern: "(?i)workos" }
+  - id: commit-names-signal
+    tool: Bash
+    params: { command: "(?s)git commit.*learn\\(email\\)" }
+    outcome: any

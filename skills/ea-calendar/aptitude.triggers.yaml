@@ -1,0 +1,15 @@
+# Written for aptitude trigger; real-user phrasing. You own these prompts.
+should:
+  - "Just got the confirmation for my haircut on the 12th. Make sure it lands on my calendar once, not three times like last month."
+  - "Pull everything I've already booked for the next year into my assistant's reminder list so it can nag me at the right moments."
+  - "United moved my UA 512 by two hours. Fix the calendar entry and the assistant's upcoming list to match."
+  - "The restaurant emailed that our Friday table is cancelled. What should happen to the event the assistant made for it?"
+  - "I'm just getting started with the assistant. Fill its upcoming.md from my calendar and old confirmation emails."
+  - "Here's the hotel confirmation for Denver, March 3 to 6. Turn it into calendar entries in the right timezone."
+should_not:
+  - "Add my kid's soccer season to the calendar and check back when the season ends for the next schedule."
+  - "Find a 30-minute slot next week when Alex and I are both free."
+  - "Remind me every Tuesday at 6pm to take out the trash."
+  - "What's my brief for today?"
+  - "Pull my Volo league schedule and show me when I play next."
+  - "What's 3pm Tokyo time in Pacific?"

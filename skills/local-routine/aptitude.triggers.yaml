@@ -1,0 +1,15 @@
+# Written for aptitude trigger; real-user phrasing. You own these prompts.
+should:
+  - "Every first Monday of the month I want to be nudged to check that my Time Machine backups actually ran on this laptop. Can you make that happen?"
+  - "My cloud scheduled task keeps saying it can't find ~/Documents/finances. How do I get a recurring job that can actually see my Mac's files?"
+  - "Next June 11 at 9am, remind me to renew the domain - it's a year out so the normal cron thing won't hold it."
+  - "Can you set something up so whenever I open Claude after the 1st of each month it tells me to reconcile the budget spreadsheet in my home folder?"
+  - "I want a nag every Friday afternoon to look at the Postgres running on localhost and prune old rows. Make it persist across restarts."
+  - "Why didn't my reminder about the lease show up this morning? I thought I'd registered it on this machine."
+should_not:
+  - "Run a cloud agent every night at 2am that opens a PR bumping our npm dependencies."
+  - "Keep re-running the test suite every 5 minutes while I'm in this session until it goes green."
+  - "Add a SessionStart hook that prints the current git branch when I start Claude."
+  - "Put my dentist appointment on Google Calendar for March 3rd at 10am."
+  - "Write a crontab entry that runs ./backup.sh every day at midnight on my server."
+  - "Explain the difference between */15 and 0,15,30,45 in a cron expression."
