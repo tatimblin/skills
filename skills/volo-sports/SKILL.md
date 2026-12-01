@@ -35,11 +35,16 @@ have.
 
 Every command below runs a script out of `$SKILL_DIR`, the directory this `SKILL.md` was
 read from. That is **not** the working directory - the shell starts in the user's project.
-Resolve it once, before the first command, and reuse it verbatim:
+`$SKILL_DIR` is a placeholder: write the absolute path in its place in each command, for
+example
 
 ```bash
-SKILL_DIR=/absolute/path/to/volo-sports     # the directory containing this SKILL.md
+python3 /absolute/path/to/volo-sports/scripts/volo.py auth status
 ```
+
+Do not set a shell variable (`SKILL_DIR=...; python3 "$SKILL_DIR"/...`) or chain commands:
+Claude Code cannot check a command that sets a variable, so it needs approval every time.
+`$USER_ID` below is a placeholder the same way: the `currentUser._id` from `whoami`.
 
 Installed as a Claude Code plugin, that path is `"$CLAUDE_PLUGIN_ROOT"`. Invoking the
 script by bare relative path works only if the shell happens to already be in the skill

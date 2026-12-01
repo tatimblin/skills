@@ -4,7 +4,7 @@ Worked query chains for the things people actually ask for. These are starting p
 adapt, not a fixed API - read `graphql-api.md` for the conventions and use
 `volo.py introspect` to confirm fields against the live schema.
 
-All examples assume `$SKILL_DIR` is resolved and a credential is stored.
+All examples assume a credential is stored; write the skill's absolute path in place of `$SKILL_DIR`.
 
 ## Contents
 
@@ -18,8 +18,11 @@ All examples assume `$SKILL_DIR` is resolved and a credential is stored.
 Two steps. First get the user id, then pull the schedule off their teams.
 
 ```bash
-USER_ID=$(python3 "$SKILL_DIR"/scripts/volo.py whoami | python3 -c 'import json,sys; print(json.load(sys.stdin)["currentUser"]["_id"])')
+python3 "$SKILL_DIR"/scripts/volo.py whoami
 ```
+
+Its `currentUser._id` is the user id: write it in place of `$USER_ID` below rather than
+capturing it into a shell variable, which Claude Code cannot check before it runs.
 
 Then every future game on every team they are on:
 
