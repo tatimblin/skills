@@ -4,7 +4,7 @@ should:
   - "Which senders have I been filing by hand often enough that Gmail could just do it for me?"
   - "Go through this morning's unread mail per my playbook and tell me what you'd do with each one, but don't touch anything."
   - "I got five Google security alerts in a row after setting up my new phone. Sort through them the way my assistant handles mail."
-  - "The Chase statement rule has been right for a month. Write up the Gmail filter export for it."
+  - "The Northbank statement rule has been right for a month. Write up the Gmail filter export for it."
   - "I tagged a few threads EA/Wrong this week and dragged a couple back to the inbox. Gather those up for the assistant to learn from."
 should_not:
   - "Write a Python script that counts messages per sender in an mbox file."

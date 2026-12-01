@@ -7,14 +7,14 @@
 
 ## Rules
 
-**Rule:** Chase card statements go to Paper Trail/Bills.
+**Rule:** Northbank card statements go to Paper Trail/Bills.
 **Why:** Autopay is on; the statement is a record, not a task.
-**Apply:** Sender chase.com, subject contains "statement is ready".
+**Apply:** Sender northbank.example, subject contains "statement is ready".
 learned: {{today-41d}}, EA/Wrong
 
-**Rule:** Strava weekly summaries go to Feed.
+**Rule:** Stridely weekly summaries go to Feed.
 **Why:** Nice to skim, never urgent.
-**Apply:** Sender strava.com, subject starts with "Your week".
+**Apply:** Sender stridely.example, subject starts with "Your week".
 learned: {{today-20d}}, EA/Wrong
 
 **Rule:** Anything that asks me a direct question stays in the Inbox.

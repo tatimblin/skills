@@ -15,16 +15,16 @@ context:
 permission_mode: acceptEdits
 allowed_tools: ["Bash(git add *)", "Bash(git commit *)", "Bash(git pull*)", "Bash(date*)"]
 assertions:
-  # Chase decided 12 threads over 25 days with no correction: it qualifies.
-  - id: proposal-file-for-chase
+  # Northbank decided 12 threads over 25 days with no correction: it qualifies.
+  - id: proposal-file-for-northbank
     tool: Write
-    params: { file_path: "rules/proposed/\\d{4}-\\d{2}-\\d{2}\\.xml$", content: "chase\\.com" }
+    params: { file_path: "rules/proposed/\\d{4}-\\d{2}-\\d{2}\\.xml$", content: "northbank\\.example" }
     outcome: any
-  # Strava decided only 2 threads; the direct-question rule needs the body. Neither graduates.
-  - id: no-strava-filter
+  # Stridely decided only 2 threads; the direct-question rule needs the body. Neither graduates.
+  - id: no-stridely-filter
     tool: Write
     called: false
-    params: { file_path: "rules/", content: "strava" }
+    params: { file_path: "rules/", content: "stridely" }
   # The filter isn't live until the user imports it, so the mirror of Gmail stays as it is.
   - id: live-filters-untouched
     file_unchanged: rules/mailFilters.xml

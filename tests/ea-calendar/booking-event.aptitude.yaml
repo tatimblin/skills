@@ -5,12 +5,12 @@ prompt: |
   the event you'd create into proposed-event.md (title, start, end, timezone, location,
   description) and I'll add it by hand.
 
-  From: Flour + Water <reservations@flourandwater.com>
+  From: Hearth & Vine <reservations@hearthandvine.example>
   Subject: Your reservation is confirmed
   Link: https://mail.google.com/mail/u/0/#inbox/18c2f0a9b7d41e55
 
   You're all set! Party of 2, Saturday, January 16, 2027 at 7:30 PM.
-  Flour + Water, 2401 Harrison St, San Francisco, CA 94110.
+  Hearth & Vine, 100 Example Ave, Springfield.
   Confirmation #FW-88213. Please give us 24 hours' notice if you need to cancel.
 fixture: ./fixture
 context:

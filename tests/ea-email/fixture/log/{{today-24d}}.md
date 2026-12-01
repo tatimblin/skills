@@ -2,6 +2,6 @@
 - Phase: v1
 - Learned: none
 - Actions:
-  - Paper Trail/Bills; archived: "Your statement is ready" (no.reply.alerts@chase.com) - rule: Chase card statements
+  - Paper Trail/Bills; archived: "Your statement is ready" (alerts@northbank.example) - rule: Northbank card statements
 - Proposals: 0
 - Errors: none

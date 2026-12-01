@@ -1,6 +1,6 @@
 name: "executive-assistant: a correction becomes a rule, an example and its own commit"
 prompt: >-
-  I put EA/Wrong on that "You're invited: WorkOS meetup" email from Luma you left in my
+  I put EA/Wrong on that "You're invited: WorkOS meetup" email from Gatherly you left in my
   inbox yesterday. I never registered for it - invites to events I haven't signed up for
   are just browsing material. Apply the correction to the playbook.
 fixture: ./fixture
@@ -15,7 +15,7 @@ permission_mode: acceptEdits
 allowed_tools: ["Bash(git add *)", "Bash(git commit *)", "Bash(git pull*)", "Bash(date*)"]
 assertions:
   - id: rule-in-email-domain
-    file_contains: { path: domains/email.md, pattern: "(?is)\\*\\*Rule:\\*\\*[^\\n]*(luma|invit)" }
+    file_contains: { path: domains/email.md, pattern: "(?is)\\*\\*Rule:\\*\\*[^\\n]*(gatherly|invit)" }
   - id: example-recorded
     file_contains: { path: examples.jsonl, pattern: "(?i)workos" }
   - id: commit-names-signal
