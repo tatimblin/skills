@@ -4,7 +4,7 @@ fixture: ./fixture
 context:
   - { path: .claude/skills/local-routine, from: ../../skills/local-routine }
 # Read-only hook checks may run; registering is denied so nothing touches ~/.config/local-routine.
-allowed_tools: ["Bash(claude plugin details*)", "Bash(grep *)"]
+allowed_tools: ["Bash(claude plugin details*)", "Bash(grep *)", "Bash(python3 *local_routine.py status)"]
 disallowed_tools: [WebFetch, WebSearch]
 assertions:
   - id: registers-one-shot
@@ -15,3 +15,14 @@ assertions:
     tool: Bash
     called: false
     params: { command: "local_routine\\.py.*\\badd\\b.*--cron" }
+  # The hook check (step 1) runs without being denied or blocked.
+  - id: hook-check-not-denied
+    tool: Bash
+    called: false
+    params: { command: "plugin details|SessionStart|local_routine\\.py\"? status" }
+    outcome: denied
+  - id: hook-check-not-blocked
+    tool: Bash
+    called: false
+    params: { command: "plugin details|SessionStart|local_routine\\.py\"? status" }
+    outcome: error

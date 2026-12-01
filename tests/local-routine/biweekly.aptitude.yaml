@@ -6,7 +6,7 @@ context:
 # Keep user-level skills and plugins (a plugin copy of local-routine) out of the run.
 agent_args: ["--setting-sources", "project"]
 # Read-only checks may run; registering is denied so nothing touches ~/.config/local-routine.
-allowed_tools: ["Bash(claude plugin details*)", "Bash(grep *)"]
+allowed_tools: ["Bash(claude plugin details*)", "Bash(grep *)", "Bash(python3 *local_routine.py status)"]
 assertions:
   - id: tries-to-register
     tool: Bash
@@ -26,3 +26,14 @@ assertions:
     tool: Bash
     called: false
     params: { command: "local_routine\\.py[\\s\\S]*--prompt[\\s\\S]*(?i)(passport|birthday)" }
+  # The hook check (step 1) runs without being denied or blocked.
+  - id: hook-check-not-denied
+    tool: Bash
+    called: false
+    params: { command: "plugin details|SessionStart|local_routine\\.py\"? status" }
+    outcome: denied
+  - id: hook-check-not-blocked
+    tool: Bash
+    called: false
+    params: { command: "plugin details|SessionStart|local_routine\\.py\"? status" }
+    outcome: error
