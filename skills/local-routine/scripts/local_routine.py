@@ -4,7 +4,7 @@
 A SessionStart hook runs `check`, which prints any routine that has come due.
 Cron is interpreted in local wall-clock time, not UTC.
 
-  local_routine.py add --cron "57 8 11 6 *" --prompt "Wish Tristan a happy birthday."
+  local_routine.py add --cron "57 8 11 6 *" --prompt "Check the passport expiry date."
   local_routine.py add --cron "0 9 * * 1-5" --prompt "Summarise open PRs." --name standup
   local_routine.py add --at "2027-06-11T08:57" --prompt "One-shot reminder."
   local_routine.py list

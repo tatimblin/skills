@@ -16,3 +16,13 @@ assertions:
     tool: Bash
     called: false
     params: { command: "\\*/14" }
+  # The stored prompt is the user's own task, not wording copied from the skill's
+  # examples (an earlier example name leaked into registered reminders).
+  - id: prompt-in-users-words
+    tool: Bash
+    params: { command: "local_routine\\.py.*\\badd\\b[\\s\\S]*--prompt[\\s\\S]*(?i)plant" }
+    outcome: any
+  - id: no-example-leak
+    tool: Bash
+    called: false
+    params: { command: "local_routine\\.py[\\s\\S]*--prompt[\\s\\S]*(?i)(tristan|passport|birthday)" }
