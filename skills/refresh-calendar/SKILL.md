@@ -70,21 +70,22 @@ calendar write - a follow-up offer after someone books a haircut is noise.
 
 `terminus.py` runs out of `$SKILL_DIR`, the directory this `SKILL.md` was read
 from. That is **not** the working directory - the shell starts in the user's
-project. Resolve it once and reuse it:
+project. `$SKILL_DIR` is a placeholder: write the absolute path in its place in
+each command, for example
 
 ```bash
-SKILL_DIR=/absolute/path/to/refresh-calendar   # the directory containing this SKILL.md
+python3 /absolute/path/to/refresh-calendar/scripts/terminus.py --dates 2026-09-01T21:00:00-07:00 --tz America/Los_Angeles
 ```
+
+Do not set a shell variable (`SKILL_DIR=...; python3 "$SKILL_DIR"/...`) or chain
+commands: Claude Code cannot check a command that sets a variable, so it needs
+approval every time.
 
 Installed as a Claude Code plugin, that path is `"$CLAUDE_PLUGIN_ROOT"`.
 
 **Registering the routine needs `local-routine`'s directory too, which is a
-different path.** Resolve it the same way, from wherever that skill's own
-`SKILL.md` was loaded:
-
-```bash
-LOCAL_ROUTINE_SKILL_DIR=/absolute/path/to/local-routine
-```
+different path.** `$LOCAL_ROUTINE_SKILL_DIR` is a placeholder the same way:
+write in its place the directory that skill's own `SKILL.md` was loaded from.
 
 If `local-routine`'s `SKILL.md` has not been read yet, load it first - do not
 guess this path from `refresh-calendar`'s own location. The two skills are
