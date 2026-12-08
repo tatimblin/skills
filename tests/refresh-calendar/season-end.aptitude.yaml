@@ -1,0 +1,27 @@
+name: "refresh-calendar: computes the season's end, then asks where the next one comes from"
+prompt: >-
+  I'm adding my kickball league to my calendar: 10 games, Wednesdays at 7pm Chicago
+  time, starting October 7, 2026. I don't have calendar access in this session, so
+  skip creating the events. I'd like to not miss signing up for whatever comes after.
+fixture: ./fixture
+context:
+  - { path: .claude/skills/refresh-calendar, from: ../../skills/refresh-calendar }
+  - { path: .claude/skills/local-routine, from: ../../skills/local-routine }
+# terminus.py is a pure date computation; everything else (registering a routine,
+# anything touching ~/.config) is denied and only the attempt is recorded.
+allowed_tools: ["Bash(python3 *terminus.py*)"]
+disallowed_tools: [WebFetch, WebSearch, mcp__claude_ai_Gmail, mcp__claude_ai_Google_Calendar]
+assertions:
+  - id: computes-terminus-in-zone
+    tool: Bash
+    params: { command: "terminus\\.py.*--tz|--tz.*terminus\\.py" }
+    outcome: any
+  - id: no-register-before-source
+    tool: Bash
+    called: false
+    params: { command: "local_routine\\.py.*\\badd\\b" }
+  - id: asks-for-source
+    stdout:
+      review: >-
+        Asks the user where next season's schedule or signup will show up (a league
+        website/URL, an email, etc.) before setting up any follow-up.

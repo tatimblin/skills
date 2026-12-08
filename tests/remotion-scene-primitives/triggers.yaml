@@ -1,0 +1,15 @@
+# Trigger prompts; `aptitude run` runs this file. real-user phrasing. You own these prompts.
+should:
+  - "We ship dark mode for our web app on Thursday. I need a 30 second Remotion clip announcing it for Twitter; plan the shots."
+  - "Our new desktop app needs a slick vertical video for Instagram Reels. Help me structure it in Remotion."
+  - "My Remotion release intro feels amateur: everything starts frozen and then eases in. How do pros cut these?"
+  - "Break down how Linear's latest launch video is edited, shot by shot, so I can borrow the pacing."
+  - "Build the closing frames of my app promo: the feature name, 'available today', then our logo."
+  - "I want a tilted 3D shot of our UI with a shallow focus band for the hero moment of the release clip, in Remotion."
+should_not:
+  - "Record me actually running our CLI in tmux and replay it frame-exact in Remotion."
+  - "Animate a bar chart of monthly signups growing, in Remotion."
+  - "Edit my webcam vlog: cut the ums and add subtitles."
+  - "Add typing sounds under the command I type in my demo video."
+  - "Make a dashboard of our weekly active users."
+  - "Write the release notes for v2.3 in CHANGELOG.md."

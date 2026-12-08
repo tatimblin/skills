@@ -1,0 +1,15 @@
+# Trigger prompts; `aptitude run` runs this file. real-user phrasing. You own these prompts.
+should:
+  - "Just got my spring timetable: Bio 201 Mon/Wed 10am from Jan 12 to May 1. Put it on my calendar, and I don't want to forget to grab next term's schedule."
+  - "My kid's swim lessons run Saturdays at 9 for eight weeks starting March 7. Add them and make sure we catch the next block when it opens."
+  - "I booked a teeth cleaning for June 4 next year. Add it - and they never remind me to book the one after."
+  - "The rec soccer schedule just came out, Thursdays 6:30 until mid-November. Can you put the games in and nudge me when it's time for the winter season?"
+  - "My physical therapy block is twice a week through the end of January. Calendar it please, and remind me to sort out the next round once it's done."
+  - "When my pottery course wraps up, can you check whether the studio has posted the next session and add it?"
+should_not:
+  - "Add our weekly team standup, Mondays 9:30, no end date."
+  - "Put the Taylor Swift concert on my calendar for August 14 at 7pm."
+  - "Remind me every 14 days to water the balcony plants."
+  - "What Volo games do I have this week?"
+  - "Make a chart of how many meetings I had each month this year."
+  - "Move tomorrow's 1:1 with Sam to Thursday at the same time."

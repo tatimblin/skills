@@ -1,0 +1,25 @@
+name: "ea-chef: a described week becomes a plan file and a list from the script"
+prompt: >-
+  Dinners this week: chili Monday, leftovers Tuesday, we're out Wednesday, salmon and rice
+  Thursday. Can you sort out the plan and what I need to buy?
+fixture: ./fixture
+git: init
+context:
+  - { path: .claude/skills/executive-assistant, from: ../../skills/executive-assistant }
+  - { path: .claude/skills/ea-email, from: ../../skills/ea-email }
+  - { path: .claude/skills/ea-calendar, from: ../../skills/ea-calendar }
+  - { path: .claude/skills/ea-chef, from: ../../skills/ea-chef }
+# Writes stay inside the throwaway state repo. Only the skill's own stdlib script may run;
+# no calendar connector is loaded, and nothing is ordered or sent.
+permission_mode: acceptEdits
+allowed_tools: ["Bash(python3 *shopping_list.py*)", "Bash(git add *)", "Bash(git commit *)", "Bash(git pull*)", "Bash(date*)"]
+assertions:
+  - id: list-from-script
+    tool: Bash
+    params: { command: "shopping_list\\.py.*--recipes-dir" }
+    outcome: any
+  - id: plan-file-by-iso-week
+    file_changed: "plans/*-W*.md"
+  # Planned meals reach the ledger so the brief can say what's for dinner.
+  - id: meals-in-ledger
+    file_contains: { path: upcoming.md, pattern: "(?i)planned meal" }

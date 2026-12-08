@@ -1,0 +1,16 @@
+# aptitude: tests for these skills live in tests/<skill>/*.aptitude.yaml.
+# Each test copies the real skill into a throwaway workspace (context: from:), so
+# `aptitude run tests/` checks the skills as they are in this repo.
+test_pattern: "*.aptitude.yaml"
+exclude: [node_modules, .git]
+defaults:
+  agent_args: ["--setting-sources", "project"]   # keep user-level skills/plugins out
+extends: [aptitude:facts]   # opinions are your own rules, below
+rules:
+  description-leads-with-when:
+    in: [skill]
+    kind: [frontmatter]
+    match: '^description:'
+    require: '^description:\s*Use when'
+    message: 'description should lead with when to use the skill (2.1.0 audit style)'
+    severity: info

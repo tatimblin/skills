@@ -1,0 +1,15 @@
+# Trigger prompts; `aptitude run` runs this file. real-user phrasing. You own these prompts.
+should:
+  - "Here's my grandma's lasagna, keep it with my others: 1 lb ground beef, 1 box lasagna noodles, 15 oz ricotta, 2 cups mozzarella, 1 jar marinara."
+  - "Tacos tonight, pasta Wednesday, then we're out Friday. What do I need from Trader Joe's?"
+  - "What am I cooking tonight?"
+  - "Put together the groceries for the chili and the salmon this week. We already have rice."
+  - "We've got two servings of chili left over, so work that into this week's dinners."
+  - "Hang on to this one for me: https://cooking.nytimes.com/recipes/1018684-classic-marinara-sauce"
+should_not:
+  - "How long do I roast a 4 lb chicken at 425?"
+  - "Convert 200 grams of flour to cups."
+  - "Make a chart of my grocery spending by month from this CSV."
+  - "Remind me every Sunday at 5pm to think about the week's dinners."
+  - "Put the Nopa reservation Friday at 8pm on my calendar."
+  - "Find a good Thai place in the Mission for Saturday night."

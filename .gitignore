@@ -4,3 +4,6 @@ __pycache__/
 .DS_Store
 .claude/settings.local.json
 .remotion/
+
+# aptitude run ledger and caches (local, per machine)
+.aptitude/

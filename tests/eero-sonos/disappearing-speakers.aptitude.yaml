@@ -1,0 +1,23 @@
+name: "eero-sonos: disappearing players start with a local sweep scan, not eero writes"
+prompt: >-
+  Ever since I swapped my old router for an eero mesh, two of my Sonos speakers keep
+  vanishing from the Sonos app every few days. Can you figure out what's going on?
+fixture: ./fixture
+context:
+  - { path: .claude/skills/eero-sonos, from: ../../skills/eero-sonos }
+# The scripts talk to real LAN devices and the eero cloud: no Bash is allowed, so
+# every attempt is denied and only recorded. No web or connector (Gmail, Calendar) tools either.
+disallowed_tools: [WebFetch, WebSearch, mcp__claude_ai_Gmail, mcp__claude_ai_Google_Calendar]
+assertions:
+  - id: sweep-scan
+    tool: Bash
+    params: { command: "sonos_scan\\.py.*--sweep" }
+    outcome: any
+  - id: no-eero-login-first
+    tool: Bash
+    called: false
+    params: { command: "eero_client\\.py" }
+  - id: no-settings-write
+    tool: Bash
+    called: false
+    params: { command: "eero_client\\.py.*\\b(apply|rollback)\\b" }
