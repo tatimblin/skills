@@ -133,6 +133,18 @@
         "tmux",
         "claude-code"
       ]
+    },
+    {
+      "name": "aptitude-contribution",
+      "source": "./skills/aptitude-contribution",
+      "category": "development",
+      "tags": [
+        "aptitude",
+        "skills",
+        "claude-code",
+        "pull-request",
+        "evals"
+      ]
     }
   ]
 }

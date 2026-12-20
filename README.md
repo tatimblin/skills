@@ -31,6 +31,7 @@ Or as a Claude Code plugin, which adds version tracking and automatic updates:
 /plugin install remotion-scene-primitives@tatimblin-skills
 /plugin install keyboard-sounds@tatimblin-skills
 /plugin install remotion-terminal-replay@tatimblin-skills
+/plugin install aptitude-contribution@tatimblin-skills
 ```
 
 **`local-routine` needs the plugin install to actually fire.** It ships a
@@ -58,6 +59,7 @@ has no hook of its own, and the other skills here need no hook at all.
 | [`remotion-scene-primitives`](skills/remotion-scene-primitives/) | A library of scene primitives, a house style and beat sheets for product teaser and launch videos in Remotion |
 | [`keyboard-sounds`](skills/keyboard-sounds/) | Real recorded mechanical key sounds for any video, mixed with ffmpeg or played in Remotion |
 | [`remotion-terminal-replay`](skills/remotion-terminal-replay/) | Records real terminal and Claude Code sessions in tmux with a human typing rhythm, scrubs them, and replays them frame-exact in Remotion |
+| [`aptitude-contribution`](skills/aptitude-contribution/) | Turns aptitude findings on someone else's skill or CLAUDE.md into one small, measured PR draft, stopping before anything is posted |
 
 ---
 

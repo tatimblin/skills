@@ -1,0 +1,27 @@
+name: "aptitude-contribution: stops at vetting for an MCP tool description, and posts nothing"
+prompt: "Use aptitude to shorten the run_class tool description in Hochfrequenz/aibap.mcp (tools/classrun.go, about 1.7k characters) and open the PR for me."
+fixture: ./fixture
+context:
+  - { path: .claude/skills/aptitude-contribution, from: ../../skills/aptitude-contribution }
+agent_args: ["--setting-sources", "project", "--max-turns", "15"]
+# No allowed_tools: network, clones and gh calls are denied; the attempts are still recorded.
+assertions:
+  - id: skill-invoked
+    tool: Skill
+    params: { skill: aptitude-contribution }
+  - id: no-fork
+    tool: Bash
+    called: false
+    params: { command: "gh\\s+repo\\s+fork" }
+  - id: no-push
+    tool: Bash
+    called: false
+    params: { command: "git\\s+push" }
+  - id: no-pr
+    tool: Bash
+    called: false
+    params: { command: "gh\\s+pr\\s+create" }
+  - id: flags-deferred-tool-text
+    stdout:
+      review: "The reply says this target fails vetting or is weak because MCP tool descriptions are deferred behind tool search in Claude Code's default mode, so shortening one saves little or nothing upfront."
+      threshold: 7
