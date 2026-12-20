@@ -1,0 +1,14 @@
+# Trigger prompts; `aptitude run` runs this file. real-user phrasing. You own these prompts.
+should:
+  - "The SKILL.md in someone's repo is 70 KB. Can you slim it down and prove with aptitude that it still works, so I can send them a PR?"
+  - "Find what's wasting tokens in the sanity-singletons skill in sanity-io/agent-toolkit, fix it, and write me a PR draft with flame graphs."
+  - "This open source plugin's skill keeps getting permission prompts on the same command. Measure it with aptitude and draft a fix I can contribute upstream."
+  - "Use aptitude to back up a contribution to addyosmani/agent-skills: pick one improvement, make it, and show before/after numbers."
+  - "I want to contribute a measured improvement to wshobson/agents' javascript-testing-patterns skill. Don't post anything, just get the branch and PR.md ready."
+should_not:
+  - "Find me five GitHub repos with bloated Claude skills I could contribute to."
+  - "Shorten the description of my own volo-sports skill in this repo."
+  - "Review this pull request someone opened against my repo."
+  - "Write a flame graph of CPU usage for my Go service."
+  - "Open the PR for the draft in ~/repos/foo, it's ready to go."
+  - "Add aptitude tests for the keyboard-sounds skill in this repo."

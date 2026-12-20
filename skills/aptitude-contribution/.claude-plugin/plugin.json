@@ -1,0 +1,13 @@
+{
+  "name": "aptitude-contribution",
+  "description": "Use when asked to improve a skill, CLAUDE.md or other agent steering in someone else's repository and back the change with aptitude measurements, given the repo and the skill or file to look at. Vets the target, lets aptitude's evidence pick one fix, makes it locally, proves it with before/after runs and drafts PR.md with flame graphs. Stops before forking, pushing or posting. Not for finding candidate repos, for your own repos, or for fixes with no measurable agent behavior.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Tristan Timblin",
+    "url": "https://github.com/tatimblin"
+  },
+  "homepage": "https://github.com/tatimblin/skills/tree/main/skills/aptitude-contribution",
+  "repository": "https://github.com/tatimblin/skills",
+  "license": "MIT",
+  "keywords": ["aptitude", "skills", "claude-code", "open-source", "pull-request", "evals", "tokens"]
+}
