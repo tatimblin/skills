@@ -10,8 +10,9 @@ to cover, not how long to make it.
 
 ## Shape
 
-Mirror the repo's PR template headings if it has one (fill it in; skip sections asking for
-things unrelated to the diff). With no template, copy the headings of the last few merged PRs.
+Mirror the repo's PR template headings if it has one. Keep every section the template marks as
+required for community PRs, filled in with one or two plain sentences each, and its checklists
+(skip sections asking for things unrelated to the diff). With no template, copy the headings of the last few merged PRs.
 If those don't settle it:
 
 ```
@@ -55,6 +56,10 @@ Measured with [aptitude](https://github.com/tatimblin/aptitude).
   not "this only catches large regressions" or "I'm not claiming". Match how the repo's
   merged PRs word their validation; a Caveats list of self-criticism reads like the author
   doesn't believe in the change.
+- AI disclosure checkboxes: tick "human-reviewed" only after the person has read the diff and
+  the draft; otherwise tick the AI-only option.
+- Captions explain pprof's colors and the corner total once; see proof.md.
+- Write it casual and short; a reviewer should get the point from the first screen.
 - If the change is not worth sending, write that in the report instead of polishing a draft.
 - Cite precedent PRs by number when the fix copies one.
 
