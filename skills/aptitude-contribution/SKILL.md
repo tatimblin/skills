@@ -5,7 +5,7 @@ license: MIT
 compatibility: aptitude (github.com/tatimblin/aptitude) and Claude Code on PATH; gh CLI for read-only GitHub access; Go's pprof (go tool pprof) and Playwright for flame graph screenshots.
 ---
 
-<!-- Last reviewed: 2026-12-20 -->
+<!-- Last reviewed: 2026-12-21 -->
 
 # aptitude contribution
 
@@ -14,8 +14,8 @@ hold up. The input is a repository and the steering to look at (a skill, several
 CLAUDE.md), and optionally an issue. The output is a local branch with one commit, a `PR.md`
 draft and its screenshots, and a short report.
 
-**Never fork, push, comment, open a PR or post anything on GitHub.** Read-only `gh` is fine.
-The person reviews the draft and decides.
+**Never fork, push, comment, open a PR or post anything on GitHub until the person says to
+ship.** Read-only `gh` is fine. The person reviews the diff and the draft first.
 
 ## 1. Vet the target
 
@@ -69,7 +69,13 @@ Read [references/proof.md](references/proof.md). In short:
 Read [references/pr-draft.md](references/pr-draft.md). Write `PR.md` and the PNGs in the clone,
 untracked. Mirror the repo's PR template. Say plainly what the numbers do and don't prove.
 
-## 6. Report back
+## 6. Ship, only when the person says so
+
+Read [references/shipping.md](references/shipping.md): claim the issue if the repo requires it,
+fork, push, host the images, open the PR from `PR.md`, file any tracking issue, and check the
+repo's readiness gates.
+
+## 7. Report back
 
 Keep it short: the verdict (send, rework, or drop, and why), diff stat, the key before/after
 numbers, outcome results, caveats, and the paths to `PR.md`, the screenshots and the test setup.
