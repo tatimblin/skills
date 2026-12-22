@@ -1,0 +1,14 @@
+# Trigger prompts; `aptitude run` runs this file. Real-user phrasing.
+should:
+  - "Fan out subagents on my site repo and look for things to cut, then plan the cuts and ship them as PRs."
+  - "Spawn research agents to stress-test this card design until I'm confident in it, then plan and implement it."
+  - "Implement the plan in ~/.claude/plans/blocks-impl.md PR by PR with subagents; merge each one when its gates pass."
+  - "Use a graph of agents to do the perf split: each PR in its own worktree, reviewed, measured against master, then released."
+  - "Have agents build this in parallel worktrees, verify everything themselves, and only merge what passes."
+should_not:
+  - "Fix the typo in the README."
+  - "What does this function do?"
+  - "Review PR #42 for bugs."
+  - "Run the test suite and tell me what fails."
+  - "Write a GitHub Actions workflow that deploys on merge."
+  - "Spawn one agent to search the codebase for where the auth token is refreshed."

@@ -145,6 +145,18 @@
         "pull-request",
         "evals"
       ]
+    },
+    {
+      "name": "subagent-graph",
+      "source": "./skills/subagent-graph",
+      "category": "development",
+      "tags": [
+        "subagents",
+        "orchestration",
+        "worktrees",
+        "release",
+        "claude-code"
+      ]
     }
   ]
 }

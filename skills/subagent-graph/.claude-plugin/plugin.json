@@ -1,0 +1,20 @@
+{
+  "name": "subagent-graph",
+  "description": "Use when asked to take a sizeable change in a repository from idea to production through a graph of subagents, such as \"fan out agents to audit and cut this\", \"research this design until I'm confident, then plan and build it\", or \"implement this plan PR by PR and merge when the gates pass\". The main session orchestrates. It fans out read-only research, turns the findings into a plan of small PRs, hands each PR to an implementer that works in its own worktree and runs its own reviewers, verifies the evidence itself, then ships, merges and smoke-tests each PR only as far as the owner authorized. Not for a single small edit, a quick question, or work with no repository to ship to.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Tristan Timblin",
+    "url": "https://github.com/tatimblin"
+  },
+  "homepage": "https://github.com/tatimblin/skills/tree/main/skills/subagent-graph",
+  "repository": "https://github.com/tatimblin/skills",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "subagents",
+    "orchestration",
+    "worktrees",
+    "release",
+    "evals"
+  ]
+}
